@@ -1,0 +1,51 @@
+{
+  "version": 2,
+  "status": "initial_candidates_validate_before_freezing_test_set",
+  "source_base_url": "https://storage.googleapis.com/quickdraw_dataset/full/simplified/",
+  "pilot_source_format": "simplified_ndjson",
+  "training_source": {
+    "format": "sketchrnn_npz",
+    "base_url": "https://storage.googleapis.com/quickdraw_dataset/sketchrnn/",
+    "file_suffix": ".npz",
+    "coordinate_encoding": "stroke-3",
+    "split_policy": "preserve_official_train_valid_test",
+    "metadata_report": "data/metadata/sketchrnn-file-sizes.json"
+  },
+  "source_repository": "https://github.com/googlecreativelab/quickdraw-dataset",
+  "data_license": "CC-BY-4.0",
+  "progress_metric": "cumulative_pen_down_path_length",
+  "evaluation_fractions": [0.25, 0.5, 0.75, 1.0],
+  "proposed_data_plan": {
+    "samples_per_category": 75000,
+    "train_per_category": 70000,
+    "validation_per_category": 2500,
+    "test_per_category": 2500,
+    "initial_train_subset_per_category": 10000,
+    "split_seed": 42,
+    "split_unit": "official_npz_split_and_record_index",
+    "partial_drawings_created_after_split": true,
+    "recognized_filter": "not_applicable_to_npz_no_metadata_filter"
+  },
+  "categories": [
+    {"id": 0, "name": "airplane", "slug": "airplane", "label_tr": "Uçak", "speech_en": "I think it is an airplane."},
+    {"id": 1, "name": "apple", "slug": "apple", "label_tr": "Elma", "speech_en": "I think it is an apple."},
+    {"id": 2, "name": "banana", "slug": "banana", "label_tr": "Muz", "speech_en": "I think it is a banana."},
+    {"id": 3, "name": "bicycle", "slug": "bicycle", "label_tr": "Bisiklet", "speech_en": "I think it is a bicycle."},
+    {"id": 4, "name": "butterfly", "slug": "butterfly", "label_tr": "Kelebek", "speech_en": "I think it is a butterfly."},
+    {"id": 5, "name": "car", "slug": "car", "label_tr": "Araba", "speech_en": "I think it is a car."},
+    {"id": 6, "name": "clock", "slug": "clock", "label_tr": "Saat", "speech_en": "I think it is a clock."},
+    {"id": 7, "name": "envelope", "slug": "envelope", "label_tr": "Zarf", "speech_en": "I think it is an envelope."},
+    {"id": 8, "name": "eyeglasses", "slug": "eyeglasses", "label_tr": "Gözlük", "speech_en": "I think it is a pair of glasses."},
+    {"id": 9, "name": "fish", "slug": "fish", "label_tr": "Balık", "speech_en": "I think it is a fish."},
+    {"id": 10, "name": "guitar", "slug": "guitar", "label_tr": "Gitar", "speech_en": "I think it is a guitar."},
+    {"id": 11, "name": "house", "slug": "house", "label_tr": "Ev", "speech_en": "I think it is a house."},
+    {"id": 12, "name": "ice cream", "slug": "ice-cream", "label_tr": "Dondurma", "speech_en": "I think it is an ice cream."},
+    {"id": 13, "name": "key", "slug": "key", "label_tr": "Anahtar", "speech_en": "I think it is a key."},
+    {"id": 14, "name": "lightning", "slug": "lightning", "label_tr": "Şimşek", "speech_en": "I think it is lightning."},
+    {"id": 15, "name": "mushroom", "slug": "mushroom", "label_tr": "Mantar", "speech_en": "I think it is a mushroom."},
+    {"id": 16, "name": "scissors", "slug": "scissors", "label_tr": "Makas", "speech_en": "I think it is a pair of scissors."},
+    {"id": 17, "name": "star", "slug": "star", "label_tr": "Yıldız", "speech_en": "I think it is a star."},
+    {"id": 18, "name": "t-shirt", "slug": "t-shirt", "label_tr": "Tişört", "speech_en": "I think it is a T-shirt."},
+    {"id": 19, "name": "umbrella", "slug": "umbrella", "label_tr": "Şemsiye", "speech_en": "I think it is an umbrella."}
+  ]
+}

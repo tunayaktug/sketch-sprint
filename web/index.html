@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5ed">
+  <title>Çizgi · Çizim oyunu</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="site-header shell">
+    <button class="brand" id="home-link" aria-label="Çizgi, ana sayfa">
+      <span class="brand-mark" aria-hidden="true">✳</span> çizgi<span class="brand-period">.</span>
+    </button>
+    <nav aria-label="Uygulama">
+      <button class="text-button" id="gallery-link" disabled>Çizim örnekleri</button>
+      <button class="text-button" id="experiment-link">Deney sonuçları <span aria-hidden="true">↗</span></button>
+    </nav>
+  </header>
+
+  <main class="shell">
+    <section id="welcome" class="screen">
+      <div class="hero">
+        <div class="hero-copy">
+          <h1><span>Bir çizgiyle</span><br><em>başla.</em></h1>
+          <p>Sana verilen nesneyi 30 saniyede çiz. Model, çizgin ilerledikçe tahminlerini İngilizce yazıp seslendirsin.</p>
+          <button class="button primary" id="play" disabled>Çizmeye geç <span aria-hidden="true">↗</span></button>
+          <p id="setup-error" class="muted" role="status" hidden></p>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-paper">
+            <canvas id="hero-sketch" width="600" height="435"></canvas>
+            <div class="hero-caption"><span class="sound-mark">▂▅▃</span><span lang="en">I think it is an airplane.</span></div>
+          </div>
+          <div class="hero-timer">00:30</div>
+        </div>
+      </div>
+      <div class="overview">
+        <div><strong>30 saniye</strong><span>Her çizim için</span></div>
+        <div><strong>20 nesne</strong><span>Farklı çizim görevleri</span></div>
+        <div><strong>4 aşama</strong><span>Çizim ilerledikçe tahmin</span></div>
+      </div>
+    </section>
+
+    <section id="modes" class="screen mode-picker" aria-labelledby="modes-title" hidden>
+      <h1 id="modes-title" tabindex="-1">Kaç çizim yapalım?</h1>
+      <p class="lead">Her görev için 30 saniyen var.</p>
+      <div class="mode-grid" role="group" aria-label="Oyun türleri">
+        <button class="mode-card" data-rounds="1">
+          <span class="mode-count" aria-hidden="true">1</span>
+          <strong>Tekli oyun</strong>
+          <span class="mode-arrow" aria-hidden="true">↗</span>
+        </button>
+        <button class="mode-card" data-rounds="3">
+          <span class="mode-count" aria-hidden="true">3</span>
+          <strong>3’lü çizim</strong>
+          <span class="mode-arrow" aria-hidden="true">↗</span>
+        </button>
+        <button class="mode-card" data-rounds="5">
+          <span class="mode-count" aria-hidden="true">5</span>
+          <strong>5’li çizim</strong>
+          <span class="mode-arrow" aria-hidden="true">↗</span>
+        </button>
+      </div>
+      <button class="text-button" id="modes-back">Ana sayfaya dön</button>
+    </section>
+
+    <section id="prompt" class="screen centered-screen" aria-labelledby="prompt-title" hidden>
+      <div class="prompt-card">
+        <p id="prompt-counter" class="eyebrow"></p>
+        <h1 id="prompt-title" tabindex="-1" lang="en"></h1>
+        <p>Bu nesneyi çizmek için <strong>30 saniyen</strong> var.</p>
+        <button class="button primary" id="start">Başla <span aria-hidden="true">↗</span></button>
+        <button class="text-button prompt-back" id="prompt-back">Oyun türlerine dön</button>
+      </div>
+    </section>
+
+    <section id="game" class="screen game" aria-labelledby="target" hidden>
+      <div class="round-header">
+        <div class="round-target"><p class="eyebrow" id="game-counter"></p><h1 id="target" tabindex="-1" lang="en"></h1></div>
+        <div class="round-time">
+          <span class="eyebrow">KALAN SÜRE</span>
+          <time id="timer" role="timer" datetime="PT30S">00:30</time>
+          <progress id="time-bar" max="30" value="30" aria-label="Kalan saniye"></progress>
+        </div>
+        <div class="round-controls">
+          <button class="tool viewport-button" id="fullscreen" aria-pressed="false">Tam ekran</button>
+          <button class="tool viewport-button" id="game-exit">Oyundan çık</button>
+          <p id="fullscreen-status" class="fullscreen-status" role="status" hidden></p>
+        </div>
+      </div>
+      <div class="game-grid">
+        <div class="board">
+          <div class="toolbar" role="group" aria-label="Çizim araçları">
+            <button class="tool" id="pen" aria-pressed="true">✎ <span>Kalem</span></button>
+            <button class="tool" id="eraser" aria-pressed="false">▱ <span>Silgi</span></button>
+            <button class="tool clear" id="clear" disabled>Tahtayı temizle</button>
+            <button class="button outline compact" id="done">Bitir <span aria-hidden="true">✓</span></button>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="drawing" width="960" height="600" aria-label="Çizim tahtası"></canvas>
+            <p id="canvas-hint" class="canvas-hint">Çizmek için tahtaya dokun.</p>
+          </div>
+        </div>
+        <aside class="predictions" aria-labelledby="predictions-title">
+          <div class="prediction-header">
+            <span class="audio-orb" aria-hidden="true">▂▅▃</span>
+            <button class="audio-toggle" id="audio" aria-pressed="true">Ses açık</button>
+          </div>
+          <h2 id="predictions-title">Canlı tahmin</h2>
+          <p class="model-status" id="model-status"></p>
+          <p class="prediction-main" id="prediction-main" role="status" aria-live="polite">Çizimini bekliyorum.</p>
+          <ol id="prediction-list" class="prediction-list" aria-label="İlk üç tahmin"></ol>
+        </aside>
+      </div>
+    </section>
+
+    <section id="result" class="screen result" hidden>
+      <p class="eyebrow" id="result-counter"></p>
+      <h1 id="result-title" tabindex="-1">Çizim tamamlandı.</h1>
+      <div class="challenge-summary" id="challenge-summary" hidden>
+        <p id="challenge-score" class="lead" aria-live="polite"></p>
+        <div id="challenge-drawings" class="challenge-drawings" role="group" aria-label="İncelenecek çizim"></div>
+      </div>
+      <p id="round-note" class="lead" role="status"></p>
+      <div class="actions">
+        <button class="button primary" id="next-round">Sıradaki çizim <span aria-hidden="true">↗</span></button>
+        <button class="button primary" id="again">Yeni oyun <span aria-hidden="true">↗</span></button>
+        <button class="button outline" id="result-experiment">Deney sonuçları</button>
+      </div>
+      <div class="stage-grid" id="round-stages" aria-label="Bu çizimin dört aşaması"></div>
+    </section>
+
+    <section id="experiment" class="screen result" hidden>
+      <p class="eyebrow">TEST KÜMESİ</p>
+      <h1 id="experiment-title" tabindex="-1">Çizim ilerledikçe</h1>
+      <p class="lead">Aynı test çizimlerinin ilk %25, %50, %75’i ve tamamıyla elde edilen doğruluk. Aşamalar kalemin çizdiği yolun uzunluğuna göre hesaplanır.</p>
+      <p id="experiment-status" role="status"></p>
+      <div class="stage-grid" id="experiment-stages" aria-label="Dört aşamada test doğruluğu"></div>
+      <button class="button outline" id="experiment-back">Geri dön</button>
+    </section>
+
+    <section id="gallery" class="screen gallery" aria-labelledby="gallery-title" hidden>
+      <div class="gallery-intro">
+        <h1 id="gallery-title" tabindex="-1">Çizim örnekleri</h1>
+        <p class="lead">Oyunda karşına çıkabilecek 20 kelime. Çizimleri, Quick, Draw! oyuncularından toplanan gerçek örneklerden seçtik.</p>
+      </div>
+      <div class="gallery-tools">
+        <label for="gallery-search">Kelime ara</label>
+        <input type="search" id="gallery-search" placeholder="Örn. apple veya elma" autocomplete="off" disabled>
+        <p id="gallery-count" class="gallery-count" role="status"></p>
+      </div>
+      <div id="gallery-grid" class="gallery-grid"></div>
+      <button class="button outline" id="gallery-back">Geri dön</button>
+    </section>
+  </main>
+  <dialog class="example-dialog" id="example-dialog" aria-labelledby="example-title">
+    <div class="example-heading">
+      <div><h2 id="example-title" lang="en"></h2><p id="example-translation"></p></div>
+      <button type="button" class="tool" id="example-close" autofocus>Kapat <span aria-hidden="true">×</span></button>
+    </div>
+    <canvas id="example-large" width="640" height="480" role="img"></canvas>
+    <div class="example-controls">
+      <button type="button" class="tool" id="example-prev"><span aria-hidden="true">←</span> Önceki</button>
+      <span id="example-position" aria-live="polite"></span>
+      <button type="button" class="tool" id="example-next">Sonraki <span aria-hidden="true">→</span></button>
+    </div>
+  </dialog>
+  <footer class="site-footer shell"><a href="https://github.com/googlecreativelab/quickdraw-dataset" target="_blank" rel="noopener noreferrer">Veri kaynağı · Google Quick, Draw! (CC BY 4.0)</a></footer>
+</body>
+</html>

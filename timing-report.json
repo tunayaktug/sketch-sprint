@@ -1,0 +1,298 @@
+{
+  "created_utc": "2026-12-17T15:56:37.779644+00:00",
+  "purpose": "timing_only_not_accuracy_or_final_training",
+  "environment": {
+    "python": "3.13.18",
+    "torch": "2.14.1+cu130",
+    "cuda": "13.0",
+    "numpy": "2.4.6",
+    "gpu": "Tesla T4",
+    "gpu_memory_GiB": 14.56,
+    "ram_GiB": 12.67
+  },
+  "settings": {
+    "seed": 42,
+    "batch_size": 128,
+    "image_size": 64,
+    "precision": "float32",
+    "model": "small_cnn_v1",
+    "loader_workers": 0,
+    "fractions": [
+      0.25,
+      0.5,
+      0.75,
+      1
+    ],
+    "warmup_steps": 20,
+    "measure_steps": 150,
+    "train_sample_per_class": 1000,
+    "valid_sample_per_class": 100,
+    "one_fraction_per_training_drawing_per_epoch": true
+  },
+  "download_and_checksum_seconds": 5.3215305940000235,
+  "archive_opening_and_sampling_seconds": 13.678558286999987,
+  "training_measurement": {
+    "examples": 19104,
+    "seconds": 10.41092801000002,
+    "examples_per_second": 1834.9949189591948,
+    "peak_gpu_allocated_MiB": 385.97119140625
+  },
+  "validation_measurements": [
+    {
+      "fraction": 0.25,
+      "examples": 2000,
+      "seconds": 0.6883538829999907,
+      "examples_per_second": 2905.482266306947
+    },
+    {
+      "fraction": 0.5,
+      "examples": 2000,
+      "seconds": 1.162871645999985,
+      "examples_per_second": 1719.880269571923
+    },
+    {
+      "fraction": 0.75,
+      "examples": 2000,
+      "seconds": 1.3517998410000018,
+      "examples_per_second": 1479.5089770986274
+    },
+    {
+      "fraction": 1,
+      "examples": 2000,
+      "seconds": 0.6949527479999915,
+      "examples_per_second": 2877.8935053581863
+    }
+  ],
+  "source_split_counts": [
+    {
+      "category": "airplane",
+      "train": 70000,
+      "valid": 2500
+    },
+    {
+      "category": "apple",
+      "train": 70000,
+      "valid": 2500
+    },
+    {
+      "category": "banana",
+      "train": 70000,
+      "valid": 2500
+    },
+    {
+      "category": "bicycle",
+      "train": 70000,
+      "valid": 2500
+    },
+    {
+      "category": "butterfly",
+      "train": 70000,
+      "valid": 2500
+    },
+    {
+      "category": "car",
+      "train": 70000,
+      "valid": 2500
+    },
+    {
+      "category": "clock",
+      "train": 70000,
+      "valid": 2500
+    },
+    {
+      "category": "envelope",
+      "train": 70000,
+      "valid": 2500
+    },
+    {
+      "category": "eyeglasses",
+      "train": 70000,
+      "valid": 2500
+    },
+    {
+      "category": "fish",
+      "train": 70000,
+      "valid": 2500
+    },
+    {
+      "category": "guitar",
+      "train": 70000,
+      "valid": 2500
+    },
+    {
+      "category": "house",
+      "train": 70000,
+      "valid": 2500
+    },
+    {
+      "category": "ice cream",
+      "train": 70000,
+      "valid": 2500
+    },
+    {
+      "category": "key",
+      "train": 70000,
+      "valid": 2500
+    },
+    {
+      "category": "lightning",
+      "train": 70000,
+      "valid": 2500
+    },
+    {
+      "category": "mushroom",
+      "train": 70000,
+      "valid": 2500
+    },
+    {
+      "category": "scissors",
+      "train": 70000,
+      "valid": 2500
+    },
+    {
+      "category": "star",
+      "train": 70000,
+      "valid": 2500
+    },
+    {
+      "category": "t-shirt",
+      "train": 70000,
+      "valid": 2500
+    },
+    {
+      "category": "umbrella",
+      "train": 70000,
+      "valid": 2500
+    }
+  ],
+  "source_checksums": [
+    {
+      "name": "airplane",
+      "bytes": 11601327,
+      "md5_base64": "QsBSNjb/W2jteUqBIpvRgg=="
+    },
+    {
+      "name": "apple",
+      "bytes": 8021079,
+      "md5_base64": "WNoRQgfhaF5vhhf3vt/d9Q=="
+    },
+    {
+      "name": "banana",
+      "bytes": 7204690,
+      "md5_base64": "RdBp9Y9zVsIHGXzbSHEk/w=="
+    },
+    {
+      "name": "bicycle",
+      "bytes": 14511843,
+      "md5_base64": "HxZGfYlN3NR2zXr780QHvQ=="
+    },
+    {
+      "name": "butterfly",
+      "bytes": 13808540,
+      "md5_base64": "Jq4g97dRFQX0SMFcR/kXew=="
+    },
+    {
+      "name": "car",
+      "bytes": 14481709,
+      "md5_base64": "pusXTVsqra/0N+IMiWDUbg=="
+    },
+    {
+      "name": "clock",
+      "bytes": 9264242,
+      "md5_base64": "MKrFFfM5Cv0UxWERdCLLhA=="
+    },
+    {
+      "name": "envelope",
+      "bytes": 7258332,
+      "md5_base64": "ELHvB3VMWL4pGvbjTtgfAQ=="
+    },
+    {
+      "name": "eyeglasses",
+      "bytes": 9824200,
+      "md5_base64": "6kK9YKbYRY/gPBEdP3yOWQ=="
+    },
+    {
+      "name": "fish",
+      "bytes": 8159962,
+      "md5_base64": "0/odZSqZTX9TCKgWtZbKkA=="
+    },
+    {
+      "name": "guitar",
+      "bytes": 15700945,
+      "md5_base64": "WBAPZuBI60er49FbQt13jg=="
+    },
+    {
+      "name": "house",
+      "bytes": 7957854,
+      "md5_base64": "FzrtcByOuxr3YYbS+ZJ/dQ=="
+    },
+    {
+      "name": "ice cream",
+      "bytes": 8695452,
+      "md5_base64": "hfXmYQacstoOGjPLBk4j9Q=="
+    },
+    {
+      "name": "key",
+      "bytes": 9466418,
+      "md5_base64": "Rdvpltsn86UZU4LPs83ODA=="
+    },
+    {
+      "name": "lightning",
+      "bytes": 6823521,
+      "md5_base64": "OCCqXn/yfQfVDnGzYD9ZJw=="
+    },
+    {
+      "name": "mushroom",
+      "bytes": 7576705,
+      "md5_base64": "Sh1nuZTQhmRLekjdviMZxQ=="
+    },
+    {
+      "name": "scissors",
+      "bytes": 11659519,
+      "md5_base64": "siY01WOPdwaWbOIkiFl1NA=="
+    },
+    {
+      "name": "star",
+      "bytes": 6570161,
+      "md5_base64": "L5pLPKOYd2U/Qlu5MiboMg=="
+    },
+    {
+      "name": "t-shirt",
+      "bytes": 7560301,
+      "md5_base64": "Jd/kHNOLiHcn6wMo/YmZhg=="
+    },
+    {
+      "name": "umbrella",
+      "bytes": 8781541,
+      "md5_base64": "wLpqqvWONH5tpmCnk5yUTg=="
+    }
+  ],
+  "estimates": [
+    {
+      "deney": "10 bin/sınıf denemesi",
+      "eğitim çizimi": 200000,
+      "eğitim/tur (dk)": 1.82,
+      "4 aşama doğrulama/tur (dk)": 1.62,
+      "10 tur (saat)": 0.57,
+      "20 tur (saat)": 1.15,
+      "30 tur (saat)": 1.72
+    },
+    {
+      "deney": "70 bin/sınıf tam eğitim",
+      "eğitim çizimi": 1400000,
+      "eğitim/tur (dk)": 12.72,
+      "4 aşama doğrulama/tur (dk)": 1.62,
+      "10 tur (saat)": 2.39,
+      "20 tur (saat)": 4.78,
+      "30 tur (saat)": 7.17
+    }
+  ],
+  "exclusions": [
+    "full_dataset_conversion",
+    "download",
+    "checkpoint_writes",
+    "runtime_interruptions",
+    "unmeasured_long_run_io_and_load_variation"
+  ],
+  "test_arrays_loaded": false
+}
