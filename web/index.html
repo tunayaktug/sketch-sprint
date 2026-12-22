@@ -24,7 +24,7 @@
       <div class="hero">
         <div class="hero-copy">
           <h1><span>Bir çizgiyle</span><br><em>başla.</em></h1>
-          <p>Sana verilen nesneyi 30 saniyede çiz. Model, çizgin ilerledikçe tahminlerini İngilizce yazıp seslendirsin.</p>
+          <p>Bir nesne çiz ve modelin onu ne zaman tanıdığını gör. Tahminleri Türkçe veya İngilizce dinleyebilirsin.</p>
           <form id="player-form" class="player-form">
             <label for="player-name">Oyuncu adı</label>
             <div class="player-entry">
@@ -37,36 +37,66 @@
         <div class="hero-art" aria-hidden="true">
           <div class="hero-paper">
             <canvas id="hero-sketch" width="600" height="435"></canvas>
-            <div class="hero-caption"><span class="sound-mark">▂▅▃</span><span lang="en">I think it is an airplane.</span></div>
+            <div class="hero-caption"><span class="sound-mark">▂▅▃</span><span>Sanırım bu bir uçak.</span></div>
           </div>
           <div class="hero-timer">00:30</div>
         </div>
       </div>
       <div class="overview">
-        <div><strong>30 saniye</strong><span>Her çizim için</span></div>
+        <div><strong>30 saniye</strong><span>Standart tur süresi</span></div>
         <div><strong id="playable-count">Çizim görevleri</strong><span id="overview-gallery">Örnek galerisi</span></div>
         <div><strong>4 aşama</strong><span>Çizim ilerledikçe tahmin</span></div>
       </div>
     </section>
 
     <section id="modes" class="screen mode-picker" aria-labelledby="modes-title" hidden>
-      <h1 id="modes-title" tabindex="-1">Kaç çizim yapalım?</h1>
-      <p class="lead">Her görev için 30 saniyen var.</p>
+      <h1 id="modes-title" tabindex="-1">Hangi oyunu oynayalım?</h1>
+      <div class="voice-settings">
+        <label for="mode-audio">Tahmin sesi</label>
+        <select class="voice-select" id="mode-audio" aria-describedby="mode-voice-status">
+          <option value="tr">Türkçe</option>
+          <option value="en">İngilizce</option>
+          <option value="off">Sessiz</option>
+        </select>
+        <button type="button" class="tool" id="voice-preview">Sesi dinle</button>
+        <p class="voice-status" id="mode-voice-status" role="status" hidden></p>
+      </div>
       <div class="mode-grid" role="group" aria-label="Oyun türleri">
-        <button class="mode-card" data-rounds="1">
+        <button class="mode-card" data-mode="classic" data-rounds="1">
           <span class="mode-count" aria-hidden="true">1</span>
           <strong>Tekli oyun</strong>
           <span class="mode-arrow" aria-hidden="true">↗</span>
+          <small>Bir nesne çiz. Süren 30 saniye.</small>
         </button>
-        <button class="mode-card" data-rounds="3">
+        <button class="mode-card" data-mode="classic" data-rounds="3">
           <span class="mode-count" aria-hidden="true">3</span>
           <strong>3’lü çizim</strong>
           <span class="mode-arrow" aria-hidden="true">↗</span>
+          <small>Her biri 30 saniyelik üç çizim yap.</small>
         </button>
-        <button class="mode-card" data-rounds="5">
+        <button class="mode-card" data-mode="classic" data-rounds="5">
           <span class="mode-count" aria-hidden="true">5</span>
           <strong>5’li çizim</strong>
           <span class="mode-arrow" aria-hidden="true">↗</span>
+          <small>Beş çizim yap ve kaçını bildiğini gör.</small>
+        </button>
+        <button class="mode-card" data-mode="early" data-rounds="3">
+          <span class="mode-count mode-symbol" aria-hidden="true">✳</span>
+          <strong>Erken Bil</strong>
+          <span class="mode-arrow" aria-hidden="true">↗</span>
+          <small>Üç nesne çiz. Model ne kadar erken bilirse o kadar çok puan al.</small>
+        </button>
+        <button class="mode-card" data-mode="free">
+          <span class="mode-count mode-symbol" aria-hidden="true">✎</span>
+          <strong>Serbest Çizim</strong>
+          <span class="mode-arrow" aria-hidden="true">↗</span>
+          <small>İstediğini çiz ve süre sınırı olmadan tahminleri izle.</small>
+        </button>
+        <button class="mode-card" data-mode="streak">
+          <span class="mode-count mode-symbol" aria-hidden="true">↗</span>
+          <strong>Seri</strong>
+          <span class="mode-arrow" aria-hidden="true">↗</span>
+          <small>Tam çizimi doğru bildikçe ilerle. Sonraki tur 3 saniye kısalır.</small>
         </button>
       </div>
       <button class="text-button" id="modes-back">Ana sayfaya dön</button>
@@ -75,8 +105,8 @@
     <section id="prompt" class="screen centered-screen" aria-labelledby="prompt-title" hidden>
       <div class="prompt-card">
         <p id="prompt-counter" class="eyebrow"></p>
-        <h1 id="prompt-title" tabindex="-1" lang="en"></h1>
-        <p>Bu nesneyi çizmek için <strong>30 saniyen</strong> var.</p>
+        <h1 id="prompt-title" tabindex="-1"></h1>
+        <p>Bu nesneyi çizmek için <strong id="prompt-duration">30 saniyen</strong> var.</p>
         <button class="button primary" id="start">Başla <span aria-hidden="true">↗</span></button>
         <button class="text-button prompt-back" id="prompt-back">Oyun türlerine dön</button>
       </div>
@@ -86,9 +116,9 @@
       <div class="round-header">
         <div class="round-target">
           <div class="round-identity"><p class="eyebrow" id="game-counter"></p><span id="game-player" class="player-tag"></span></div>
-          <h1 id="target" tabindex="-1" lang="en"></h1>
+          <h1 id="target" tabindex="-1"></h1>
         </div>
-        <div class="round-time">
+        <div class="round-time" id="round-time">
           <span class="eyebrow">KALAN SÜRE</span>
           <time id="timer" role="timer" datetime="PT30S">00:30</time>
           <progress id="time-bar" max="30" value="30" aria-label="Kalan saniye"></progress>
@@ -116,11 +146,19 @@
         <aside class="predictions" id="prediction-panel" aria-labelledby="predictions-title">
           <div class="prediction-header">
             <span class="audio-orb" aria-hidden="true">▂▅▃</span>
-            <button class="audio-toggle" id="audio" aria-pressed="true">Ses açık</button>
+            <select class="voice-select" id="audio" aria-label="Tahmin sesi" aria-describedby="game-voice-status">
+              <option value="tr">Türkçe</option>
+              <option value="en">İngilizce</option>
+              <option value="off">Sessiz</option>
+            </select>
           </div>
           <h2 id="predictions-title">Canlı tahmin</h2>
           <p class="model-status" id="model-status"></p>
-          <p class="prediction-main" id="prediction-main" role="status" aria-live="polite">Çizimini bekliyorum.</p>
+          <p class="voice-status" id="game-voice-status" role="status" hidden></p>
+          <p class="prediction-main" id="prediction-main" role="status" aria-live="polite">
+            <span id="prediction-sentence">Çizimini bekliyorum.</span>
+            <span class="category-translation" id="prediction-translation" lang="tr" hidden></span>
+          </p>
           <p class="prediction-match" id="prediction-match" role="status" hidden><span aria-hidden="true">✓</span> Doğru tahmin!</p>
           <ol id="prediction-list" class="prediction-list" aria-label="İlk üç tahmin"></ol>
         </aside>

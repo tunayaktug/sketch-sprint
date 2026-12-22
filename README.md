@@ -2,12 +2,24 @@
 
 Sketch Sprint is a browser drawing game and a deep learning experiment in
 recognizing sketches before they are finished. The Turkish interface is called
-**Çizgi**. Prompts and spoken guesses are in English.
+**Çizgi**. Drawing prompts and predictions show English and Turkish names.
 
-Enter a player name and choose a single drawing or a three- or five-round
-challenge. You have 30 seconds per drawing and can switch between a pen and an
-eraser. The classifier updates its guesses as you draw. After each round, you
-can find the first correct guess across the 25%, 50%, 75%, and 100% stages.
+## Game modes
+
+- **Classic** offers one, three, or five rounds with 30 seconds per drawing.
+- **Erken Bil (Early Guess)** gives you three drawings and up to 12 points.
+  Each round awards 4, 3, 2, or 1 point when the first correct guess is at
+  25%, 50%, 75%, or 100% of the drawing, respectively. A miss scores zero.
+- **Serbest Çizim (Free Draw)** gives you a blank canvas and live predictions
+  without a prompt or timer.
+- **Seri (Streak)** starts at 30 seconds. Each correct guess on a finished
+  drawing unlocks another round and cuts the timer by 3 seconds, down to 12.
+  The first miss ends the streak.
+
+Choose Turkish, English, or silent predictions before or during a round.
+Use **Sesi dinle** in the game picker to preview the voice. Turkish narration
+prioritizes natural voices when the browser makes them available. The selected
+language is saved in the browser.
 
 The app includes a searchable gallery with English and Turkish names for 50
 categories and three human-drawn examples per category.
@@ -34,8 +46,7 @@ On macOS or Linux:
 ./.venv/bin/python serve.py
 ```
 
-The included 50-category model runs on the CPU. The sound toggle uses the
-browser's speech synthesis. [Open the game](http://127.0.0.1:8765/) or
+The included 50-category model runs on the CPU. [Open the game](http://127.0.0.1:8765/) or
 [browse the drawing gallery](http://127.0.0.1:8765/#ornekler).
 
 ## Test results

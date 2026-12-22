@@ -69,19 +69,33 @@ main { flex: 1; }
 .prompt-card { width: min(680px, 100%); text-align: center; background-color: var(--green); background-image: radial-gradient(#b6c5a3 1px, transparent 1px); background-size: 18px 18px; padding: clamp(32px, 6vw, 69px) 20px; border-radius: 22px; border: 1px solid #b6c5a3; }
 .eyebrow { margin: 0 0 8px; color: var(--muted); font-size: 11px; font-weight: 750; letter-spacing: .16em; }
 .prompt-card h1, .result h1 { font: 700 clamp(48px, 7vw, 95px)/.97 var(--display); margin: 16px 0; letter-spacing: -.065em; overflow-wrap: anywhere; }
+.category-label { min-width: 0; overflow-wrap: anywhere; }
+.category-translation { color: var(--muted); font-size: .88em; font-weight: 600; }
+.prompt-card .category-translation, .round-header .category-translation { color: var(--dark-green); font-family: "Segoe UI", Arial, sans-serif; letter-spacing: 0; }
+.prompt-card .category-translation { font-size: clamp(20px, 3vw, 36px); }
+.round-header .category-translation { font-size: clamp(13px, 1.5vw, 20px); }
 .prompt-card p:not(.eyebrow) { margin: 20px 0 24px; color: var(--dark-green); font-size: 19px; }
 .prompt-back { display: block; margin: 16px auto 0; }
 .mode-picker { padding: clamp(34px, 7vw, 90px) 0 28px; }
 .mode-picker h1 { margin: 0; font: 700 clamp(43px, 6.5vw, 85px)/1 var(--display); letter-spacing: -.065em; overflow-wrap: anywhere; }
-.mode-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 28px 0 20px; }
-.mode-card { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: end; padding: clamp(15px, 2.6vw, 30px); text-align: left; color: var(--dark-green); background: var(--green); border: 1px solid #b4c29f; border-radius: 14px; }
-.mode-card:hover { background: #edf0e3; }
+.voice-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 11px; margin: 22px 0 0; color: var(--dark-green); }
+.voice-settings label { font-size: 14px; font-weight: 750; }
+.voice-settings .tool { border-color: var(--line); }
+.voice-select { min-height: 38px; padding: 5px 8px; border: 1px solid #acb7a4; border-radius: 7px; background: var(--white); color: var(--dark-green); font: 650 14px/1.2 "Segoe UI", sans-serif; }
+.voice-select:focus-visible { outline: 3px solid #346442; outline-offset: 2px; }
+.voice-status { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 13px; }
+.mode-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 18px 0 20px; }
+.mode-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr; gap: 8px; align-items: start; padding: clamp(13px, 2.4vw, 24px); text-align: left; color: var(--dark-green); background: var(--green); border: 1px solid #b4c29f; border-radius: 14px; }
+.mode-card:hover:not(:disabled) { border-color: #84986e; background: #edf0e3; }
 .mode-card:nth-child(2) { background: var(--white); border-color: #b8c1b3; }
 .mode-card:nth-child(2):hover { background: #f1f4e7; }
-.mode-card:nth-child(3) { background: #ffdfd5; border-color: #d8ac9e; }
-.mode-card:nth-child(3):hover { background: #ffeae3; }
-.mode-count { grid-column: 1 / -1; font: 700 clamp(44px, 7vw, 94px)/.88 var(--display); letter-spacing: -.075em; }
+.mode-card:nth-child(3), .mode-card[data-mode="early"] { background: #ffdfd5; border-color: #d8ac9e; }
+.mode-card:nth-child(3):hover, .mode-card[data-mode="early"]:hover:not(:disabled) { background: #ffeae3; }
+.mode-card[data-mode="free"] { background: var(--white); }
+.mode-count { grid-column: 1 / -1; font: 700 clamp(35px, 4.4vw, 58px)/.92 var(--display); letter-spacing: -.075em; }
+.mode-symbol { font-family: "Segoe UI Symbol", sans-serif; }
 .mode-card strong { font: 700 clamp(21px, 3vw, 34px)/1.05 var(--display); letter-spacing: -.035em; }
+.mode-card small { grid-column: 1 / -1; color: #485447; font-size: 14px; line-height: 1.4; }
 .mode-arrow { font-size: 20px; }
 
 body.playing { height: 100dvh; overflow: hidden; }
@@ -101,6 +115,7 @@ body.playing { height: 100dvh; overflow: hidden; }
 #time-bar { height: 5px; width: 100%; accent-color: #3d6649; }
 #timer.urgent + #time-bar { accent-color: #a33526; }
 .round-controls { position: relative; display: flex; align-items: center; justify-content: end; gap: 5px; }
+.round-time[hidden] + .round-controls { margin-left: auto; }
 .round-controls .viewport-button { white-space: nowrap; background: var(--white); border-color: #c8cebd; }
 .fullscreen-status { position: absolute; z-index: 1; right: 0; top: 100%; width: max-content; max-width: 78vw; padding: 9px; background: var(--white); border: 1px solid var(--line); border-radius: 6px; font-size: 13px; }
 .game-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, 25%); min-height: 0; gap: 12px; }
@@ -134,12 +149,14 @@ body.playing { height: 100dvh; overflow: hidden; }
 .predictions.is-correct { background: #2b4b37; box-shadow: inset 0 0 0 2px #a5c57d; }
 .prediction-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .audio-orb { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; color: var(--dark-green); background: var(--green); }
-.audio-toggle { color: #f9fcf3; min-height: 36px; background: transparent; border: 1px solid #abb9a6; padding: 6px 9px; border-radius: 7px; font-size: 13px; font-weight: 650; }
-.audio-toggle:focus-visible { outline-color: var(--green); }
+.predictions .voice-select { min-height: 35px; color: #f9fcf3; background: var(--dark-green); font-size: 13px; }
+.predictions .voice-select:focus-visible { outline-color: var(--green); }
+.predictions .voice-status { margin: 0 0 8px; color: #d3e2c9; }
 .predictions h2 { font: 700 33px/1 var(--display); letter-spacing: -.05em; margin: 17px 0 6px; }
 .model-status { font-size: 13px; min-height: 1em; margin: 4px 0 12px; color: #d3e2c9; }
 .prediction-main { margin: 0; color: #fefdf6; font-size: 18px; line-height: 1.35; }
-.prediction-main[lang="en"] { font: italic 24px/1.22 var(--display); }
+.prediction-main.has-guess { font: italic 24px/1.22 var(--display); }
+.predictions .category-translation { color: #d3e2c9; font-family: "Segoe UI", Arial, sans-serif; font-style: normal; }
 .prediction-match { display: inline-flex; align-items: center; justify-self: start; gap: 6px; margin: 9px 0 0; border-radius: 20px; padding: 3px 9px; color: var(--dark-green); background: #e1efc5; font-size: 12px; font-weight: 750; }
 .prediction-list { margin: 13px 0 0; padding: 0; list-style: none; }
 .prediction-list li { padding: 9px 0; border-top: 1px solid #58705d; }
@@ -210,9 +227,10 @@ body.playing { height: 100dvh; overflow: hidden; }
   .overview { padding: 14px 0; }
   .overview div { padding-left: 9px; }
   .overview span { font-size: 11px; }
-  .mode-grid { gap: 7px; }
+  .mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .mode-card { gap: 7px; }
   .mode-card strong { font-size: clamp(17px, 4.5vw, 23px); }
+  .mode-card small { font-size: 13px; }
   .mode-arrow { display: none; }
   .playing main { width: calc(100% - 16px); }
   .game { padding: 8px 0; gap: 8px; }
@@ -226,7 +244,8 @@ body.playing { height: 100dvh; overflow: hidden; }
   .audio-orb, .prediction-list { display: none; }
   .predictions h2 { margin: 0; font-size: 21px; }
   .predictions .model-status { grid-column: 1; margin: 3px 0; }
-  .prediction-main, .prediction-main[lang="en"] { grid-column: 1 / -1; font-size: 16px; }
+  .prediction-main, .prediction-main.has-guess { grid-column: 1 / -1; font-size: 16px; }
+  .predictions .voice-status { grid-column: 1 / -1; margin: 3px 0; }
   .prediction-match { grid-column: 1 / -1; margin-top: 5px; }
   .stage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .round-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 10px; }
@@ -244,6 +263,7 @@ body.playing { height: 100dvh; overflow: hidden; }
   .gallery-count { margin: 0; }
 }
 @media (max-width: 370px) {
+  .prompt-card .category-translation { display: block; margin-top: 6px; }
   .player-entry .button { padding-inline: 12px; gap: 7px; font-size: 14px; }
   .toolbar .tool { padding-inline: 5px; }
   .site-header .brand { font-size: 31px; }

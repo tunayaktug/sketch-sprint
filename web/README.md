@@ -1,24 +1,37 @@
 # Çizgi
 
-Projenin ana klasöründe aşağıdaki komutu çalıştırın ve
+Projenin ana klasöründe aşağıdaki komutları çalıştırın ve
 [yerel önizlemeyi](http://127.0.0.1:8765/) açın.
 
 ```powershell
-.\.venv\verification\python.exe serve.py
+python -m pip install -r requirements.txt
+python serve.py
 ```
 
-Başka bir bilgisayarda Python ortamına `torch`, `numpy` ve `pillow` ekleyip
-`python serve.py` çalıştırabilirsiniz. Kalem ve silgi için sırasıyla K ve S
-kısayolları var. Çizimler yerel tahmin servisine gider. Seslendirmeyi tarayıcı
-yapar ve İngilizce ses varsa onu kullanır.
+Kalem ve silgi için sırasıyla K ve S kısayolları var. Çizimler yerel tahmin
+servisine gider. Görev ve tahmin adları İngilizce ve Türkçe gösterilir.
 
-Bir oyuncu adı girip **Çizmeye geç** ile tekli, üçlü veya beşli oyun seçin.
-Ad tarayıcıda saklanır ve çizim ekranında görünür. Her tur 30 saniye sürer.
-Modelin ilk tahmini doğru olduğunda tahtada kısa bir kutlama görünür.
-Tur sonucundaki **Sıradaki çizim** düğmesi bir sonraki görevi açar.
-Çizim alanı pencereye sığar ve **Tam ekran** düğmesi varsa tarayıcı tam
-ekranına geçilebilir. Sonuçta modelin dört ölçüm arasındaki ilk doğru tahmini
-vurgulanır. Çoklu oyun bittiğinde her çizim özetten tekrar incelenebilir.
+## Oyun modları
+
+Oyuncu adını girdikten sonra **Çizmeye geç** ile bir mod seçebilirsin.
+
+- **Tekli, 3’lü ve 5’li çizim** oyunlarında her çizim için 30 saniye var.
+- **Erken Bil** üç çizim sürer. İlk doğru tahmin %25, %50, %75 veya %100’de
+  gelirse sırasıyla 4, 3, 2 veya 1 puan alırsın. En yüksek toplam 12 puan.
+- **Serbest Çizim** hedef ve süre olmadan canlı tahminleri izlemene olanak verir.
+- **Seri** 30 saniyeyle başlar. Tam çizim doğru tahmin edilirse sıradaki
+  göreve geçersin. Süre her doğruda 3 saniye azalır ve en az 12 saniye olur.
+  İlk başarısız turda seri biter.
+
+Sonuç ekranı çizimin dört aşamasındaki tahminleri gösterir ve ilk doğru
+tahmini vurgular. Çoklu oyun bittiğinde her çizimi özetten tekrar açabilirsin.
+
+## Tahmin sesi
+
+Oyun seçme ekranında veya çizim sırasında **Türkçe**, **İngilizce** ve
+**Sessiz** arasından seçim yapabilirsin. Oyun seçme ekranındaki **Sesi dinle**
+düğmesi seçili sesin örneğini oynatır. Türkçe’de tarayıcının sunduğu doğal
+sesler önceliklidir. Ses seçimi ve oyuncu adı tarayıcıda hatırlanır.
 
 [Çizim örnekleri](http://127.0.0.1:8765/#ornekler) sayfasında 50 nesnenin
 İngilizce ve Türkçe adları ile her nesne için üç Quick, Draw! örneği bulunur.
