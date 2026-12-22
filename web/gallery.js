@@ -27,6 +27,7 @@ function searchKey(value) {
 export function setupGallery() {
   const grid = element("gallery-grid");
   const search = element("gallery-search");
+  const random = element("gallery-random");
   const count = element("gallery-count");
   const dialog = element("example-dialog");
   const bigCanvas = element("example-large");
@@ -44,11 +45,12 @@ export function setupGallery() {
       card.hidden = !label.includes(query);
       if (!card.hidden) {
         visibleWords++;
-        visibleDrawings += drawings;
+        visibleDrawings += drawings.length;
       }
     }
     count.textContent = visibleWords ? `${visibleWords} kelime · ${visibleDrawings} çizim` :
       "Aramana uyan kelime bulunamadı.";
+    random.disabled = !visibleDrawings;
   }
 
   function displayDrawing() {
@@ -73,7 +75,13 @@ export function setupGallery() {
     }
   }
 
-  function categoryCard(category, drawings) {
+  function openDrawing(example) {
+    current = example;
+    displayDrawing();
+    dialog.showModal();
+  }
+
+  function categoryCard(category, drawings, playable) {
     const card = document.createElement("article");
     card.className = "gallery-card";
     const title = document.createElement("h2");
@@ -82,6 +90,12 @@ export function setupGallery() {
     const translation = document.createElement("p");
     translation.className = "gallery-translation";
     translation.textContent = category.label_tr;
+    if (!playable) {
+      const tag = document.createElement("span");
+      tag.className = "gallery-tag";
+      tag.textContent = "Galeride";
+      translation.append(tag);
+    }
     const samples = document.createElement("div");
     samples.className = "example-strip";
 
@@ -96,18 +110,22 @@ export function setupGallery() {
       canvas.setAttribute("aria-hidden", "true");
       drawExample(canvas, drawing);
       button.append(canvas);
-      button.addEventListener("click", () => {
-        current = {category, drawings, index};
-        displayDrawing();
-        dialog.showModal();
-      });
+      button.addEventListener("click", () => openDrawing({category, drawings, index}));
       samples.append(button);
     }
     card.append(title, translation, samples);
-    return {card, label: searchKey(`${category.name} ${category.label_tr}`), drawings: drawings.length};
+    return {card, label: searchKey(`${category.name} ${category.label_tr}`), category, drawings};
   }
 
   search.addEventListener("input", filter);
+  random.addEventListener("click", () => {
+    const examples = cards.filter(({card}) => !card.hidden).flatMap(({category, drawings}) =>
+      drawings.map((_, index) => ({category, drawings, index})));
+    const otherExamples = examples.filter(({category, index}) =>
+      category !== current?.category || index !== current?.index);
+    const choices = otherExamples.length ? otherExamples : examples;
+    if (choices.length) openDrawing(choices[Math.floor(Math.random() * choices.length)]);
+  });
   element("example-close").addEventListener("click", () => dialog.close());
   previous.addEventListener("click", () => move(-1));
   next.addEventListener("click", () => move(1));
@@ -117,7 +135,7 @@ export function setupGallery() {
   });
 
   return {
-    load(categories) {
+    load(categories, playable) {
       if (cards.length || pending) return pending;
       count.textContent = "Çizimler yükleniyor…";
       pending = (async () => {
@@ -125,7 +143,7 @@ export function setupGallery() {
           const response = await fetch("/category-examples.json");
           if (!response.ok) throw new Error("Drawing examples unavailable");
           const examples = await response.json();
-          cards = categories.map(category => categoryCard(category, examples[category.slug] ?? []));
+          cards = categories.map(category => categoryCard(category, examples[category.slug] ?? [], playable.has(category.slug)));
           grid.replaceChildren(...cards.map(item => item.card));
           search.disabled = false;
           filter();

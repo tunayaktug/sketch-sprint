@@ -6,17 +6,22 @@ const SECONDS = 30;
 const FRACTIONS = [.25, .5, .75, 1];
 const percent = new Intl.NumberFormat("tr-TR", {style: "percent", maximumFractionDigits: 1});
 const screens = ["welcome", "modes", "prompt", "game", "result", "experiment", "gallery"];
-const headings = {welcome: "play", modes: "modes-title", prompt: "prompt-title", game: "target",
+const headings = {welcome: "player-name", modes: "modes-title", prompt: "prompt-title", game: "target",
                   result: "result-title", experiment: "experiment-title", gallery: "gallery-title"};
 const modelNames = {trained: "Eğitilmiş model", pilot: "Pilot model", none: "Model bekleniyor"};
 const gallery = setupGallery();
 const galleryHash = "#ornekler";
+const playerInput = element("player-name");
+const playerStorageKey = "cizgi.player-name";
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 let screen = "welcome";
 let previousScreen = "welcome";
 let galleryReturn = "welcome";
 let categories = [];
+let galleryCategories = [];
 let model = "none";
+let playerName = "";
 let challenge;
 let viewedResult;
 let target;
@@ -30,6 +35,8 @@ let predictionTimer;
 let speechTimer;
 let lastSpoken = "";
 let currentGuess;
+let celebrated = false;
+let celebrationTimer;
 let audioOn = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 
 function show(next, focus = true) {
@@ -48,10 +55,10 @@ function show(next, focus = true) {
 }
 
 function showGallery() {
-  if (!categories.length || screen === "gallery" || screen === "game") return;
+  if (!galleryCategories.length || screen === "gallery" || screen === "game") return;
   galleryReturn = screen;
   show("gallery");
-  gallery.load(categories);
+  gallery.load(galleryCategories, new Set(categories.map(category => category.slug)));
 }
 
 function closeGallery() {
@@ -72,6 +79,11 @@ function startChallenge(count) {
   if (categories.length < count) return;
   challenge = {targets: shuffle(categories).slice(0, count), results: []};
   showPrompt();
+}
+
+function showModes() {
+  element("modes-title").textContent = `${playerName}, kaç çizim yapalım?`;
+  show("modes");
 }
 
 function showPrompt() {
@@ -149,11 +161,45 @@ function sayWhenStable(guess) {
   }, 500);
 }
 
+function clearCelebration() {
+  window.clearTimeout(celebrationTimer);
+  const burst = element("board-celebration");
+  burst.hidden = true;
+  burst.replaceChildren();
+}
+
+function celebrateGuess() {
+  celebrated = true;
+  if (reducedMotion.matches) return;
+
+  const burst = element("board-celebration");
+  const stamp = document.createElement("span");
+  stamp.className = "celebration-stamp";
+  stamp.textContent = "✓ Model bildi!";
+  const pieces = Array.from({length: 12}, (_, index) => {
+    const piece = document.createElement("i");
+    const angle = 2 * Math.PI * index / 12;
+    const radius = index % 2 ? 64 : 81;
+    piece.className = "celebration-piece";
+    piece.style.setProperty("--dx", `${Math.cos(angle) * radius}px`);
+    piece.style.setProperty("--dy", `${Math.sin(angle) * radius * .66}px`);
+    piece.style.setProperty("--turn", `${index * 51 - 120}deg`);
+    return piece;
+  });
+  burst.replaceChildren(...pieces, stamp);
+  burst.hidden = false;
+  celebrationTimer = window.setTimeout(clearCelebration, 1400);
+}
+
 function updatePredictions(predictions, message = "Çizimini bekliyorum.") {
   const main = element("prediction-main");
   const list = element("prediction-list");
+  const guess = predictions[0];
+  const matched = Boolean(guess && target && guess.name === target.name);
+  element("prediction-match").hidden = !matched;
+  element("prediction-panel").classList.toggle("is-correct", matched);
   list.replaceChildren();
-  if (!predictions.length) {
+  if (!guess) {
     main.lang = "tr";
     main.textContent = message;
     currentGuess = undefined;
@@ -162,7 +208,13 @@ function updatePredictions(predictions, message = "Çizimini bekliyorum.") {
     return;
   }
   main.lang = "en";
-  if (main.textContent !== predictions[0].speech) main.textContent = predictions[0].speech;
+  if (main.textContent !== guess.speech) {
+    main.textContent = guess.speech;
+    if (!reducedMotion.matches) {
+      main.animate([{opacity: .5, transform: "translateY(3px)"}, {opacity: 1, transform: "none"}],
+                   {duration: 180, easing: "ease-out"});
+    }
+  }
   for (const prediction of predictions) {
     const row = document.createElement("li");
     const header = document.createElement("div");
@@ -179,7 +231,8 @@ function updatePredictions(predictions, message = "Çizimini bekliyorum.") {
     row.append(header, bar);
     list.append(row);
   }
-  sayWhenStable(predictions[0]);
+  if (matched && !celebrated) celebrateGuess();
+  sayWhenStable(guess);
 }
 
 async function predict(lines, stages, signal) {
@@ -230,6 +283,7 @@ const board = setupBoard(element("drawing"), lines => {
   element("canvas-hint").hidden = Boolean(lines.length);
   if (!lines.length) {
     cancelPrediction();
+    clearCelebration();
     updatePredictions([]);
   } else {
     schedulePrediction();
@@ -239,10 +293,12 @@ const board = setupBoard(element("drawing"), lines => {
 function startRound() {
   if (screen !== "prompt" || !target) return;
   round++;
+  celebrated = false;
   element("fullscreen-status").hidden = true;
   setTool("pen");
   board.clear();
   element("game-counter").textContent = `ÇİZİM ${challenge.results.length + 1}/${challenge.targets.length}`;
+  element("game-player").textContent = playerName;
   element("target").textContent = target.name;
   show("game");
   board.enable(true);
@@ -256,6 +312,7 @@ function stopRound() {
   window.clearInterval(clock);
   cancelPrediction();
   cancelSpeech();
+  clearCelebration();
   round++;
 }
 
@@ -268,7 +325,7 @@ function stageCard(fraction) {
   return card;
 }
 
-function drawResultStages(result) {
+function drawResultStages(result, firstMatch) {
   const list = element("round-stages");
   list.replaceChildren();
   const {lines, scores, frame, category, status} = result;
@@ -285,8 +342,14 @@ function drawResultStages(result) {
     text.textContent = guess?.name ?? "—";
     if (guess) text.lang = "en";
     const match = document.createElement("small");
-    match.textContent = guess ? (guess.name === category.name ? "Doğru tahmin" : "Farklı tahmin") :
-      (status === "pending" ? "Tahmin bekleniyor" : "Tahmin yok");
+    const correct = guess?.name === category.name;
+    const first = fraction === firstMatch?.fraction;
+    card.classList.toggle("is-correct", correct);
+    card.classList.toggle("is-first-match", first);
+    if (first) match.textContent = "✓ İlk doğru tahmin";
+    else if (correct) match.textContent = "✓ Doğru tahmin";
+    else if (guess) match.textContent = "Farklı tahmin";
+    else match.textContent = status === "pending" ? "Tahmin bekleniyor" : "Tahmin yok";
     card.append(preview, text, match);
     list.append(card);
   }
@@ -298,7 +361,7 @@ function renderResult() {
   const finished = completed === total;
   const summary = element("challenge-summary");
   summary.hidden = !finished || total === 1;
-  element("result-counter").textContent = `ÇİZİM ${completed}/${total}`;
+  element("result-counter").textContent = `ÇİZİM ${completed}/${total} · ${playerName}`;
   element("result-title").textContent = finished && total > 1 ? "Oyun tamamlandı." : "Çizim tamamlandı.";
   element("next-round").hidden = finished;
   element("again").hidden = !finished;
@@ -331,7 +394,8 @@ function renderResult() {
     });
   }
 
-  const {category, lines, status} = viewedResult;
+  const {category, lines, status, scores} = viewedResult;
+  const firstMatch = status === "complete" ? scores.find(stage => stage.predictions[0]?.name === category.name) : undefined;
   const note = element("round-note");
   const name = document.createElement("strong");
   name.lang = "en";
@@ -341,7 +405,13 @@ function renderResult() {
   else if (status === "no-model") note.append(" · Model bekleniyor");
   else if (status === "error") note.append(" · Tahminler alınamadı");
   else if (model === "pilot") note.append(" · Pilot model");
-  drawResultStages(viewedResult);
+  if (firstMatch) {
+    const success = document.createElement("span");
+    success.className = "result-match";
+    success.textContent = `✓ İlk doğru tahmin · ${percent.format(firstMatch.fraction)}`;
+    note.append(" ", success);
+  }
+  drawResultStages(viewedResult, firstMatch);
 }
 
 async function finishRound() {
@@ -447,12 +517,35 @@ element("home-link").addEventListener("click", () => {
   challenge = undefined;
   show("welcome");
 });
-element("play").addEventListener("click", () => show("modes"));
+try {
+  playerInput.value = (localStorage.getItem(playerStorageKey) ?? "").slice(0, playerInput.maxLength);
+} catch {
+  // A blocked storage setting still allows entering a name for this session.
+}
+playerInput.addEventListener("input", () => playerInput.setCustomValidity(""));
+element("player-form").addEventListener("submit", event => {
+  event.preventDefault();
+  if (element("play").disabled) return;
+  const name = playerInput.value.trim();
+  if (!name) {
+    playerInput.setCustomValidity("Oyuna başlamak için adını yaz.");
+    playerInput.reportValidity();
+    return;
+  }
+  playerName = name;
+  playerInput.value = name;
+  try {
+    localStorage.setItem(playerStorageKey, name);
+  } catch {
+    // The name still appears until this page closes.
+  }
+  showModes();
+});
 element("modes-back").addEventListener("click", () => show("welcome"));
 for (const button of document.querySelectorAll("[data-rounds]")) {
   button.addEventListener("click", () => startChallenge(Number(button.dataset.rounds)));
 }
-element("again").addEventListener("click", () => show("modes"));
+element("again").addEventListener("click", showModes);
 element("next-round").addEventListener("click", showPrompt);
 element("prompt-back").addEventListener("click", () => {
   exitFullscreen();
@@ -509,10 +602,14 @@ drawHero();
 try {
   const response = await fetch("/api/config");
   if (!response.ok) throw new Error();
-  ({categories, model} = await response.json());
+  ({categories, gallery_categories: galleryCategories, model} = await response.json());
   element("model-status").textContent = modelNames[model];
+  element("playable-count").textContent = `${categories.length} oyun görevi`;
+  element("overview-gallery").textContent = `Galeride ${galleryCategories.length} nesne`;
+  element("gallery-description").textContent = `Quick, Draw! oyuncularından ${galleryCategories.length} nesne için gerçek çizim örnekleri.` +
+    (galleryCategories.length > categories.length ? ` Yüklü modelle ${categories.length} nesne oynanabilir.` : "");
   element("play").disabled = !categories.length;
-  element("gallery-link").disabled = !categories.length;
+  element("gallery-link").disabled = !galleryCategories.length;
   if (window.location.hash === galleryHash) showGallery();
 } catch {
   const message = element("setup-error");

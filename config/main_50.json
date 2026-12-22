@@ -1,0 +1,15 @@
+{
+  "replacements": {
+    "donut": {"name": "tooth", "label_tr": "Diş"},
+    "chair": {"name": "paper clip", "label_tr": "Ataş"},
+    "hammer": {"name": "hedgehog", "label_tr": "Kirpi"}
+  },
+  "max_epochs": 20,
+  "patience": 4,
+  "batch_size": 128,
+  "feature_learning_rate": 0.0002,
+  "head_learning_rate": 0.001,
+  "distillation_weight": 0.25,
+  "distillation_temperature": 2.0,
+  "session_minutes": 600
+}

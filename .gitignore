@@ -3,6 +3,10 @@ data/
 /models/*
 !/models/inference.zip
 !/models/test-report.json
+!/models/main-50/
+/models/main-50/*
+!/models/main-50/inference.zip
+!/models/main-50/test-report.json
 .venv/
 __pycache__/
 *.pyc

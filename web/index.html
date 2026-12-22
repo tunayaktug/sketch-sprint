@@ -25,7 +25,13 @@
         <div class="hero-copy">
           <h1><span>Bir çizgiyle</span><br><em>başla.</em></h1>
           <p>Sana verilen nesneyi 30 saniyede çiz. Model, çizgin ilerledikçe tahminlerini İngilizce yazıp seslendirsin.</p>
-          <button class="button primary" id="play" disabled>Çizmeye geç <span aria-hidden="true">↗</span></button>
+          <form id="player-form" class="player-form">
+            <label for="player-name">Oyuncu adı</label>
+            <div class="player-entry">
+              <input id="player-name" name="nickname" autocomplete="nickname" placeholder="Adını yaz" maxlength="24" required>
+              <button class="button primary" id="play" disabled>Çizmeye geç <span aria-hidden="true">↗</span></button>
+            </div>
+          </form>
           <p id="setup-error" class="muted" role="status" hidden></p>
         </div>
         <div class="hero-art" aria-hidden="true">
@@ -38,7 +44,7 @@
       </div>
       <div class="overview">
         <div><strong>30 saniye</strong><span>Her çizim için</span></div>
-        <div><strong>20 nesne</strong><span>Farklı çizim görevleri</span></div>
+        <div><strong id="playable-count">Çizim görevleri</strong><span id="overview-gallery">Örnek galerisi</span></div>
         <div><strong>4 aşama</strong><span>Çizim ilerledikçe tahmin</span></div>
       </div>
     </section>
@@ -78,7 +84,10 @@
 
     <section id="game" class="screen game" aria-labelledby="target" hidden>
       <div class="round-header">
-        <div class="round-target"><p class="eyebrow" id="game-counter"></p><h1 id="target" tabindex="-1" lang="en"></h1></div>
+        <div class="round-target">
+          <div class="round-identity"><p class="eyebrow" id="game-counter"></p><span id="game-player" class="player-tag"></span></div>
+          <h1 id="target" tabindex="-1" lang="en"></h1>
+        </div>
         <div class="round-time">
           <span class="eyebrow">KALAN SÜRE</span>
           <time id="timer" role="timer" datetime="PT30S">00:30</time>
@@ -95,15 +104,16 @@
           <div class="toolbar" role="group" aria-label="Çizim araçları">
             <button class="tool" id="pen" aria-pressed="true">✎ <span>Kalem</span></button>
             <button class="tool" id="eraser" aria-pressed="false">▱ <span>Silgi</span></button>
-            <button class="tool clear" id="clear" disabled>Tahtayı temizle</button>
+            <button class="tool clear" id="clear" aria-label="Tahtayı temizle" disabled>Temizle</button>
             <button class="button outline compact" id="done">Bitir <span aria-hidden="true">✓</span></button>
           </div>
           <div class="canvas-wrap">
             <canvas id="drawing" width="960" height="600" aria-label="Çizim tahtası"></canvas>
             <p id="canvas-hint" class="canvas-hint">Çizmek için tahtaya dokun.</p>
+            <div class="board-celebration" id="board-celebration" aria-hidden="true" hidden></div>
           </div>
         </div>
-        <aside class="predictions" aria-labelledby="predictions-title">
+        <aside class="predictions" id="prediction-panel" aria-labelledby="predictions-title">
           <div class="prediction-header">
             <span class="audio-orb" aria-hidden="true">▂▅▃</span>
             <button class="audio-toggle" id="audio" aria-pressed="true">Ses açık</button>
@@ -111,6 +121,7 @@
           <h2 id="predictions-title">Canlı tahmin</h2>
           <p class="model-status" id="model-status"></p>
           <p class="prediction-main" id="prediction-main" role="status" aria-live="polite">Çizimini bekliyorum.</p>
+          <p class="prediction-match" id="prediction-match" role="status" hidden><span aria-hidden="true">✓</span> Doğru tahmin!</p>
           <ol id="prediction-list" class="prediction-list" aria-label="İlk üç tahmin"></ol>
         </aside>
       </div>
@@ -144,11 +155,12 @@
     <section id="gallery" class="screen gallery" aria-labelledby="gallery-title" hidden>
       <div class="gallery-intro">
         <h1 id="gallery-title" tabindex="-1">Çizim örnekleri</h1>
-        <p class="lead">Oyunda karşına çıkabilecek 20 kelime. Çizimleri, Quick, Draw! oyuncularından toplanan gerçek örneklerden seçtik.</p>
+        <p class="lead" id="gallery-description">Quick, Draw! oyuncularının çizimlerini keşfet.</p>
       </div>
       <div class="gallery-tools">
         <label for="gallery-search">Kelime ara</label>
         <input type="search" id="gallery-search" placeholder="Örn. apple veya elma" autocomplete="off" disabled>
+        <button type="button" class="tool gallery-random" id="gallery-random" disabled>Rastgele çizim <span aria-hidden="true">↗</span></button>
         <p id="gallery-count" class="gallery-count" role="status"></p>
       </div>
       <div id="gallery-grid" class="gallery-grid"></div>

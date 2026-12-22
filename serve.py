@@ -19,6 +19,7 @@ MODELS = ROOT / "models"
 CONFIG = json.loads((ROOT / "config/categories.json").read_text(encoding="utf-8"))
 LABELS = CONFIG["categories"]
 FRACTIONS = CONFIG["evaluation_fractions"]
+GALLERY_LABELS = json.loads((ROOT / "config/gallery_categories.json").read_text(encoding="utf-8"))
 STATIC = {
     "/": "index.html",
     "/app.js": "app.js",
@@ -33,7 +34,10 @@ class Predictor:
     def __init__(self):
         self.model = None
         self.mode = "none"
-        bundle = MODELS / "inference.zip"
+        self.labels = LABELS
+        expanded = MODELS / "main-50"
+        self.model_dir = expanded if (expanded / "inference.zip").is_file() else MODELS
+        bundle = self.model_dir / "inference.zip"
         pilot = MODELS / "pilot.pt"
         if not bundle.is_file() and not pilot.is_file():
             return
@@ -49,18 +53,20 @@ class Predictor:
             with ZipFile(bundle) as archive:
                 manifest = json.loads(archive.read("model.json"))
                 order = [(label["id"], label["name"]) for label in manifest["categories"]]
+                matched_labels = next((labels for labels in (LABELS, GALLERY_LABELS)
+                                       if order == [(label["id"], label["name"]) for label in labels]), None)
                 if (manifest["model"] != sketch_core.MODEL_NAME or
                         manifest["preprocessing"] != sketch_core.PREPROCESSING_NAME or
-                        manifest["image_size"] != sketch_core.IMAGE_SIZE or
-                        order != [(label["id"], label["name"]) for label in LABELS]):
+                        manifest["image_size"] != sketch_core.IMAGE_SIZE or matched_labels is None):
                     raise ValueError("Model paketi bu uygulamanın veri ayarlarıyla uyuşmuyor.")
                 weights = torch.load(io.BytesIO(archive.read("model.pt")),
                                      map_location="cpu", weights_only=True)
+                self.labels = matched_labels
             self.mode = "trained"
         else:
             weights = torch.load(pilot, map_location="cpu", weights_only=True)
             self.mode = "pilot"
-        self.model = sketch_core.make_model(len(LABELS))
+        self.model = sketch_core.make_model(len(self.labels))
         self.model.load_state_dict(weights)
         self.model.eval()
 
@@ -74,7 +80,7 @@ class Predictor:
             scores, ids = self.model(self.torch.stack(images)).softmax(dim=1).topk(3, dim=1)
         return [
             {"fraction": fraction, "predictions": [
-                {"name": LABELS[index]["name"], "speech": LABELS[index]["speech_en"], "score": score}
+                {"name": self.labels[index]["name"], "speech": self.labels[index]["speech_en"], "score": score}
                 for score, index in zip(score_row, id_row)
             ]}
             for fraction, score_row, id_row in zip(fractions, scores.tolist(), ids.tolist())
@@ -126,10 +132,13 @@ class Handler(BaseHTTPRequestHandler):
             mime = mimetypes.guess_type(file.name)[0] or "application/octet-stream"
             self.reply(file.read_bytes(), mime + "; charset=utf-8")
         elif self.path == "/api/config":
-            self.send_json({"categories": LABELS, "model": self.server.predictor.mode})
+            self.send_json({"categories": self.server.predictor.labels, "gallery_categories": GALLERY_LABELS,
+                            "model": self.server.predictor.mode})
         elif self.path == "/api/evaluation":
-            report = MODELS / "test-report.json"
-            self.send_json(json.loads(report.read_text(encoding="utf-8")) if report.is_file() else None)
+            report_path = self.server.predictor.model_dir / "test-report.json"
+            report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else None
+            names = [label["name"] for label in self.server.predictor.labels]
+            self.send_json(report if report and report.get("classes_in_confusion_matrix_order") == names else None)
         else:
             self.send_error(404)
 

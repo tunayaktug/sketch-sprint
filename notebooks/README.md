@@ -73,15 +73,68 @@ kalem kaldırma ve kısmi çizim, checkpoint ile devam, test raporu ve model pak
 doğrulandı. Kaggle ana eğitimi 18 turda tamamlandı ve 14. turdaki model seçildi.
 Model ve test raporu `models/` klasörüne alındı.
 
+## 50 sınıf denemesi
+
+`03_kaggle_50_sinif_deneme.ipynb` dosyasını Kaggle’a yükleyin. GPU ve
+Internet’i açıp **Save Version → Save & Run All** seçin. Notebook mevcut
+20 sınıflı modeli içerir. Sınıf başına 5.000 eğitim ve 500 doğrulama çizimiyle
+dört tur deneme yapar. Ana uygulamanın modeli ve 20 sınıflık test raporu
+bu çalıştırmadan etkilenmez.
+
+**Output → experiment-50 → trial-report.json** içinde eski modelin ve 50
+sınıflı modelin eski 20 sınıfta aynı doğrulama örnekleriyle hesaplanan
+Top-1/Top-3 sonuçları, yeni 30 ve tüm 50 sınıfın sonuçları ile sık karışan
+sınıflar yer alır. Hesaplar çizimin %25, %50, %75 ve %100’ü için ayrıdır.
+Eski 20 sınıfın Top-1 sonucunu dört aşamada koruyan bir tur varsa bunların
+arasından genel doğruluğu en yüksek olan seçilir. Bu koşulu sağlayan tur
+yoksa genel doğruluğu en yüksek tur raporlanır ve durum belirtilir.
+Resmî test bölmesi aday seçimi için kullanılmaz.
+
+Notebook'u yeniden oluşturmak için
+`python scripts/build_kaggle_experiment_50.py` çalıştırın.
+
+## 50 sınıflı ana eğitim
+
+`04_kaggle_50_sinif_ana_egitim.ipynb` dosyasını Kaggle’a yükleyin. **GPU** ve
+**Internet** ayarlarını açıp **Save Version → Save & Run All → Save** seçin.
+**Versions** listesinde koşu göründüğünde tarayıcıyı kapatabilirsiniz. Notebook
+gömülü 20 sınıflı modeli kullanır, veri arşivlerini indirir ve ana eğitime
+doğrudan başlar. Sınıf başına 70.000 eğitim, 2.500 doğrulama ve 2.500 test
+çizimi kullanılır. Deneme listesindeki `donut`, `chair` ve `hammer` yerine
+sırasıyla `tooth`, `paper clip` ve `hedgehog` kullanılır.
+
+Eski modelin tahminleri, eski sınıf örneklerinde yeni modele eğitim hedefi
+olarak da verilir. Doğrulamada eski 20 sınıfın Top-1 doğruluğunu dört aşamada
+koruyan turlar önceliklidir. Bu koşulu sağlayan bir tur çıkmazsa tüm 50 sınıf
+için ortalama Top-1’i en yüksek tur seçilir. Resmî test bölmesi tur seçiminden
+sonra değerlendirilir.
+
+Tamamlanan sürümde **Output → cizgi-main-50.zip** dosyasını indirin. ZIP,
+`main-50/` klasöründeki model paketini, JSON raporlarını, kategori listesini,
+grafikleri ve son `checkpoint.pt` dosyasını içerir. Test raporu çizginin %25,
+%50, %75 ve %100’ünde eski 20 sınıfı iki modelle aynı çizimlerde karşılaştırır
+ve yeni 30 ile tüm 50 sınıfın Top-1 ve Top-3 sonuçlarını verir. Eğitim oturum
+bütçesine ulaşırsa ZIP içindeki `checkpoint.pt` dosyasını yeni oturuma girdi
+olarak ekleyip tam yolunu `RESUME_CHECKPOINT` alanına yazın. Notebook’u yeniden
+oluşturmak için `python scripts/build_kaggle_main_50.py` çalıştırın.
+
+**Output → main-50 → figures** altında çizimin dört aşaması, Top-1/Top-3
+test doğruluğu, eski 20 sınıfın karşılaştırması, eğitim eğrileri ve en sık
+karışan sınıflar 300 DPI PNG ve PDF olarak bulunur. Oturum bir kontrol
+noktasında durursa örnek çizim ve o ana kadarki eğitim eğrileri üretilir.
+Mevcut ana eğitim raporlarından grafikleri yeniden oluşturmak için
+`python training/report_figures.py <rapor-klasörü>` çalıştırın. Bu klasöre
+`training-report.json` ile `test-report.json` dosyalarını koyun.
+
 ## Doğrulama durumu
 
 Notebook JSON yapısı ve kaynak/config eşleşmeleri yerelde kontrol edildi.
 Notebook içinde kalem kaldırma ve yüzde kesme için örnek kontroller bulunur.
 Süre ölçümü hücreleri ilk kontrollerde yerelde çalıştırılmadı.
-Kullanıcı Colab Tesla T4 koşusunu tamamlayıp `../timing-report.json` dosyasını
-paylaştı. Hesaplar ve kaynak eşleşmeleri kontrol edildi; sonuçlar
-`TIMING_SONUCLARI.md` içinde. Ana eğitimin test doğruluğu
-`../models/test-report.json` dosyasında ve proje inceleme notlarında bulunur.
+Colab Tesla T4 süre ölçümleri `TIMING_SONUCLARI.md` içinde. 20 sınıflı modelin
+test sonuçları `../models/test-report.json` dosyasındadır. 50 sınıflı eğitim
+20 turda tamamlandı ve 17. tur seçildi. Dört aşamadaki test sonuçları
+`../models/main-50/test-report.json` dosyasındadır.
 
 ## Kaynaklar
 
