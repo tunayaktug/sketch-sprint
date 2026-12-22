@@ -1,60 +1,60 @@
 # Sketch Sprint · Çizgi
 
-**Çizgi**, kullanıcı bir nesneyi çizerken ne çizdiğini tahmin eden bir tarayıcı oyunu ve kısmi çizim tanıma deneyidir. Oyuncu kalem ve silgiyle çizer, model tahminini çizim ilerledikçe günceller. Tur sonunda aynı çizimin ilk **%25**, **%50**, **%75** ve **%100** bölümlerinde hangi tahminlerin geldiği görülebilir.
+**Sketch Sprint**, also called **Çizgi**, is a browser game and an experiment in recognizing partial sketches. Draw with a pen and eraser while the model updates its guesses. After the round, see what it predicted at **25%**, **50%**, **75%**, and **100%** of the same drawing.
 
-[Çizgi’yi oyna](https://cizgi.sosyaleski.com.tr/) · [Çizim örnekleri](https://cizgi.sosyaleski.com.tr/#ornekler) · [50 sınıflı test raporu](models/main-50/test-report.json)
+[Play Sketch Sprint](https://cizgi.sosyaleski.com.tr/) · [Browse example drawings](https://cizgi.sosyaleski.com.tr/#ornekler) · [50-class test report](models/main-50/test-report.json)
 
-| Proje özeti | Değer |
+| Project overview | Value |
 | --- | --- |
-| Tahmin edilebilen nesneler | 50 kategori |
-| Galeri | Kategori başına 3, toplam 150 gerçek Quick, Draw! çizimi |
-| Eğitim | 3.499.999 çizim, 20 tur, seçilen model 17. tur |
-| Doğrulama ve test | 125.000 doğrulama ve 125.000 test çizimi |
-| Tam çizimde başarı | **%89,33 Top-1**, **%95,83 Top-3** |
-| Arayüz ve ses | Türkçe arayüz, iki dilli nesne adları, Türkçe / İngilizce / Sessiz tahmin |
-| Standart tur | 30 saniye, fare veya dokunmatik çizim |
+| Recognizable objects | 50 categories |
+| Gallery | 150 real Quick, Draw! sketches, three per category |
+| Training | 3,499,999 drawings over 20 epochs, with epoch 17 selected |
+| Validation and test | 125,000 validation and 125,000 test drawings |
+| Accuracy on complete sketches | **89.33% Top-1**, **95.83% Top-3** |
+| Interface and voice | Turkish interface, bilingual object names, and Turkish, English, or silent predictions |
+| Standard round | 30 seconds, with mouse or touch input |
 
-## İçindekiler
+## Contents
 
-- [Projenin amacı](#projenin-amacı)
-- [Oyun ve arayüz](#oyun-ve-arayüz)
-- [Yerel kurulum](#yerel-kurulum)
-- [Veri seti ve kategori seçimi](#veri-seti-ve-kategori-seçimi)
-- [Çizimi modele hazırlama](#çizimi-modele-hazırlama)
-- [Model mimarisi ve eğitim](#model-mimarisi-ve-eğitim)
-- [Test sonuçları](#test-sonuçları)
-- [Uygulama mimarisi ve API](#uygulama-mimarisi-ve-api)
-- [Eğitimi yeniden çalıştırma](#eğitimi-yeniden-çalıştırma)
-- [Canlı yayın](#canlı-yayın)
-- [Depo düzeni](#depo-düzeni)
-- [Kaynaklar ve veri lisansı](#kaynaklar-ve-veri-lisansı)
+- [Project objective](#project-objective)
+- [Game and interface](#game-and-interface)
+- [Local setup](#local-setup)
+- [Dataset and category selection](#dataset-and-category-selection)
+- [Drawing preprocessing](#drawing-preprocessing)
+- [Model architecture and training](#model-architecture-and-training)
+- [Test results](#test-results)
+- [Application architecture and API](#application-architecture-and-api)
+- [Reproducing the training run](#reproducing-the-training-run)
+- [Live deployment](#live-deployment)
+- [Repository layout](#repository-layout)
+- [Sources and data license](#sources-and-data-license)
 
-## Projenin amacı
+## Project objective
 
-**Model bir nesneyi tanımak için çizimin ne kadarını görmeli?** Erken tahminin başarısını ölçmek için çizgi uzunluğunun dört aşamasında doğruluğu ayrı ayrı hesapladık. Bu ölçümler modelin hangi aşamada daha tutarlı tahmin verdiğini gösteriyor.
+**How much of a sketch does the model need to recognize an object?** We measured accuracy at four fractions of the total pen-down path length to see how recognition improves as more of the drawing becomes visible.
 
-İlk model 20 kategoriyle eğitildi ve daha sonra 50 kategoriye genişletildi. Genişletmenin etkisini ölçmek için iki model, ilk 20 kategoriye ait aynı test çizimleri üzerinde karşılaştırıldı. Oyundaki **Erken Bil** modu bu ölçümü oynanışa taşır.
+We first trained a 20-category model and then expanded it to 50 categories. To measure the effect of the expansion, we compared both models on the same test drawings from the original 20 categories. The **Guess Early** game mode rewards correct guesses at earlier stages.
 
-## Oyun ve arayüz
+## Game and interface
 
-Oyuncu adını girdikten sonra **Çizmeye geç** ile bir oyun seçilir. Nesneler iki dilde gösterilir. Örneğin `hedgehog (Kirpi)` hedefi ekranda iki adıyla görünür. Çizim tahtasında kalem, silgi, temizleme ve turu bitirme kontrolleri bulunur. Kalem ve silgi için **K** ve **S** kısayolları da kullanılabilir.
+Enter a player name, continue to drawing, and choose a mode. Drawing prompts show both the English and Turkish object names, for example `hedgehog (Kirpi)`. The drawing board has controls for the pen, eraser, clearing the board, and finishing the round. Press **K** for the pen or **S** for the eraser.
 
-| Oyun | Akış | Sonuç |
+| Mode | Gameplay | Result |
 | --- | --- | --- |
-| **Tekli oyun** | 1 nesne ve 30 saniye | Dört aşamanın tahminleri bir arada gösterilir. |
-| **3’lü çizim** | Her biri 30 saniyelik 3 görev | Oyun sonundaki özetten her çizim tekrar incelenebilir. |
-| **5’li çizim** | Her biri 30 saniyelik 5 görev | Tam çizimlerde kaç hedefin doğru tahmin edildiği gösterilir. |
-| **Erken Bil** | 30’ar saniyelik 3 görev | İlk doğru tahmin %25, %50, %75 veya %100’deyse sırasıyla 4, 3, 2 veya 1 puan. Doğru tahmin çıkmazsa 0 puan. En yüksek toplam 12. |
-| **Serbest Çizim** | Hedefsiz ve süresiz çizim | Model 50 kategori içinden canlı tahmin yapar. Bitirince dört aşama görüntülenir. |
-| **Seri** | 30 saniyeyle başlar. Tam çizim doğru bilinirse sıradaki görev açılır. | Her başarılı turdan sonra süre 3 saniye azalır ve en az 12 saniye olur. İlk başarısız tur seriyi bitirir. |
+| **Single Round** | Draw one object in 30 seconds. | See the predictions for all four stages together. |
+| **Three Drawings** | Draw three objects with 30 seconds per round. | Revisit each drawing from the game summary. |
+| **Five Drawings** | Draw five objects with 30 seconds per round. | See how many objects the model recognized from the complete sketches. |
+| **Guess Early** | Draw three objects with 30 seconds per round. | Earn 4, 3, 2, or 1 point if the first correct guess comes at 25%, 50%, 75%, or 100%, respectively. A missed guess earns 0 points. The maximum total is 12. |
+| **Free Draw** | Draw any object without a prompt or timer. | See live guesses across all 50 categories and review the four stages when you finish. |
+| **Streak** | Start with 30 seconds. A correct guess on the complete drawing unlocks the next round. | Each successful round shortens the timer by 3 seconds, down to 12 seconds. The first missed guess ends the streak. |
 
-Tahmin sesi oyun seçerken veya çizim sırasında değiştirilebilir. **Sesi dinle** seçili sesin kısa bir örneğini çalar. Türkçe seçiminde tarayıcının sunduğu doğal sesler önceliklendirilir. Yeni tahmin, seslendirme devam ediyorsa önceki cümlenin bitmesini bekler. Sessiz modda iki dilli tahminler ekranda görünmeye devam eder. Oyuncu adı ve ses tercihi tarayıcıda saklanır. [Tarayıcı seslendirme belgeleri](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis/getVoices)
+You can switch the prediction voice when choosing a mode or while drawing. The voice preview plays a short sample. The app prefers natural Turkish voices when the browser offers them. A new spoken guess waits for the current utterance to finish. Silent mode keeps bilingual guesses visible. The browser stores your player name and voice preference. [Browser speech synthesis documentation](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis/getVoices)
 
-Doğru canlı tahminde tahtada kısa bir kutlama görünür. Sonuç kartında ilk doğru aşama ayrıca vurgulanır. Galeride İngilizce veya Türkçe arama yapılabilir, çizimler büyütülebilir ve arama sonuçlarından rastgele örnek açılabilir. [İki dilli kategori listesi](config/gallery_categories.json)
+A correct live guess triggers a brief celebration on the board. The results highlight the earliest stage at which the model guessed correctly. In the gallery, you can search in either language, enlarge sketches, or open a random example from your search results. [Bilingual category list](config/gallery_categories.json)
 
-## Yerel kurulum
+## Local setup
 
-Depoyu klonla ve komutları proje klasöründe çalıştır. Python **3.11 veya üzeri** kullan. Eğitilmiş 50 sınıflı model depoda bulunur. Yerel oyun tahminleri CPU’da çalışır.
+Use Python **3.11 or later** and run the commands from the project directory. The repository includes the trained 50-class model. Local predictions run on the CPU.
 
 ```bash
 git clone https://github.com/tunayaktug/sketch-sprint.git
@@ -69,7 +69,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe serve.py
 ```
 
-**macOS veya Linux**
+**macOS or Linux**
 
 ```bash
 python3 -m venv .venv
@@ -77,141 +77,141 @@ python3 -m venv .venv
 .venv/bin/python serve.py
 ```
 
-[Oyunu yerelde aç](http://127.0.0.1:8765/) veya [doğrudan galeriye git](http://127.0.0.1:8765/#ornekler). Sunucu `/api/config` üzerinden yüklü modeli bildirir. Oyun görevleri bu modelin kategori listesinden gelir. **Deney sonuçları** ekranı aynı modelle eşleşen test raporunu kullanır.
+[Open the local game](http://127.0.0.1:8765/) or [go directly to the gallery](http://127.0.0.1:8765/#ornekler). The server reports the loaded model through `/api/config`. Game prompts come from that model’s category list. The evaluation screen uses the corresponding test report.
 
-## Veri seti ve kategori seçimi
+## Dataset and category selection
 
-Veri kaynağı Google’ın **Quick, Draw!** veri seti. Eğitimde Sketch-RNN için yayımlanan sınıf başına `.npz` arşivleri kullanılır. Arşivlerde çizimler kalem hareketleri olarak tutulur. Verinin eğitim, doğrulama ve test bölmeleri arşivdeki resmî ayrımla korunur. Galeride ise aynı veri setinden seçilen gerçek çizimler vardır. [Quick, Draw! arşivleri](https://github.com/googlecreativelab/quickdraw-dataset#sketch-rnn-quickdraw-dataset)
+The project uses Google’s **Quick, Draw!** dataset. Training uses the per-category `.npz` archives published for Sketch-RNN, which store sketches as ordered pen movements. We preserve the official training, validation, and test splits. The gallery also uses real sketches from the dataset. [Quick, Draw! archives](https://github.com/googlecreativelab/quickdraw-dataset#sketch-rnn-quickdraw-dataset)
 
-| Bölme | Kategori başına kayıt | 20 sınıflı ilk koşu | 50 sınıflı son koşu |
+| Split | Records per category in the archive | Initial 20-class run | Final 50-class run |
 | --- | ---: | ---: | ---: |
-| Eğitim | 70.000 | 1.400.000 | 3.499.999 |
-| Doğrulama | 2.500 | 50.000 | 125.000 |
-| Test | 2.500 | 50.000 | 125.000 |
+| Training | 70,000 | 1,400,000 | 3,499,999 |
+| Validation | 2,500 | 50,000 | 125,000 |
+| Test | 2,500 | 50,000 | 125,000 |
 
-50 sınıf için eğitim arşivlerinden 3.500.000 kayıt seçildi. Kalemin iz bırakmadığı bir `tooth` kaydı elendikten sonra 3.499.999 çizim kaldı. Kaynak dosyalarının boyutu ve sağlama toplamı arşivler açılmadan önce doğrulanır. [Veri yükleme kodu](training/quickdraw_data.py) · [Arşiv kaynak listesi](config/main_50_sources.json)
+We selected 3,500,000 training records for the 50-class run. One `tooth` record had zero pen-down length, leaving 3,499,999 drawings. The data loader verifies the file size and checksum before opening each source archive. [Data loading code](training/quickdraw_data.py) · [Archive source list](config/main_50_sources.json)
 
-İlk 20 kategori genişletilmiş modelde tutuldu. Yeni kategoriler önce sınıf başına 5.000 eğitim ve 500 doğrulama örneği içeren dört turluk bir denemeyle incelendi. Doğrulamadaki karışıklıklara göre üç kategori değiştirildi, ardından tam veriyle ana eğitime geçildi.
+The expanded model retained all 20 original categories. We screened candidate categories in a four-epoch trial with 5,000 training and 500 validation sketches per category. We replaced three categories based on validation confusions before training on the full dataset.
 
-| Deneme listesinden çıkan | Son listeye giren |
+| Removed after the trial | Added to the final list |
 | --- | --- |
-| `donut` | `tooth` · Diş |
-| `chair` | `paper clip` · Ataş |
-| `hammer` | `hedgehog` · Kirpi |
+| `donut` | `tooth` |
+| `chair` | `paper clip` |
+| `hammer` | `hedgehog` |
 
-[50 sınıf deneme notebook’u](notebooks/03_kaggle_50_sinif_deneme.ipynb) · [Son eğitim ayarları](config/main_50.json)
+[50-class trial notebook](notebooks/03_kaggle_50_sinif_deneme.ipynb) · [Final training configuration](config/main_50.json)
 
-## Çizimi modele hazırlama
+## Drawing preprocessing
 
-Her çizim, kronolojik sırada tutulan kalem izlerinden oluşur. `stroke-3` arşivindeki koordinat farkları biriktirilerek noktalar elde edilir. Kalemin kaldırıldığı yerlerde iz ayrı bir çizgi olarak saklanır.
+Each sketch consists of strokes in chronological order. We recover points by summing the coordinate offsets in the `stroke-3` archive and separate the strokes at pen lifts.
 
-1. Kalemin yüzeye temas ettiği parçaların Öklid uzunlukları toplanır.
-2. İstenen oran toplam uzunlukla çarpılır. Örneğin 400 birimlik çizimin `%25` aşaması ilk 100 birimi gösterir.
-3. Kesme noktası iki nokta arasına denk gelirse ara nokta hesaplanır.
-4. Görülebilen çizim ortalanır, en-boy oranı korunarak `64 × 64` tek kanallı görüntüye dönüştürülür ve piksel değerleri `[0, 1]` aralığına ölçeklenir.
+1. Sum the Euclidean lengths of the segments drawn while the pen is down.
+2. Multiply the total length by the requested fraction. For example, the 25% stage of a 400-unit sketch shows the first 100 units.
+3. Interpolate the cutoff if it falls between two points.
+4. Center the visible strokes, rasterize them into a single-channel `64 × 64` image while preserving the aspect ratio, and scale pixel values to `[0, 1]`.
 
-Aşamalar her özgün çizim kendi veri bölmesine atandıktan sonra üretilir. Böylece bir çizimin kısmi ve tam görünümleri aynı veri bölmesinde kalır. Oyunun çizimlerinden ve eğitim arşivlerinden üretilen görüntüler aynı kesme ve rasterleştirme kodunu kullanır. [Ön işleme kodu](training/sketch_core.py)
+We generate the partial sketches within each official split so that all versions of a drawing stay together. The game and training pipeline use the same clipping and rasterization code. [Preprocessing code](training/sketch_core.py)
 
-![Kalem uzunluğuna göre aynı elma çiziminin yüzde 25, 50, 75 ve 100 görünümleri](docs/images/01-cizimin-asamalari.png)
+![The same apple sketch at 25%, 50%, 75%, and 100% of its pen-down path length](docs/images/01-cizimin-asamalari.png)
 
-*Bir elma çiziminin dört aşaması. Yüzdeler kalem temas hâlindeyken biriken çizgi uzunluğunu gösterir.*
+*Four stages of an apple sketch. The percentages represent cumulative pen-down path length.*
 
-## Model mimarisi ve eğitim
+## Model architecture and training
 
-Model, `small_cnn_v1` adı verilen bir evrişimli sinir ağıdır. Girdi gri tonlu çizimdir. Çıkışta her kategori için bir skor üretilir ve en yüksek skorlu üç kategori gösterilir.
+The model is a convolutional neural network called `small_cnn_v1`. It takes a grayscale sketch as input and scores each category. The app shows the three highest-scoring categories.
 
-| Katman grubu | İşlem | Çıkış |
+| Layer group | Operation | Output |
 | --- | --- | --- |
-| Girdi | Tek kanallı raster çizim | `1 × 64 × 64` |
-| Evrişim 1 | 32 adet `3 × 3` filtre, ReLU, `2 × 2` max pooling | `32 × 32 × 32` |
-| Evrişim 2 | 64 adet `3 × 3` filtre, ReLU, `2 × 2` max pooling | `64 × 16 × 16` |
-| Evrişim 3 | 128 adet `3 × 3` filtre, ReLU, uyarlamalı ortalama havuzlama | `128 × 2 × 2` |
-| Sınıflandırıcı | Düzleştirme, 128 birimli doğrusal katman, ReLU, eğitimde dropout | 128 özellik |
-| Çıkış | Doğrusal katman ve tahmin anında softmax | 50 kategori skoru |
+| Input | Single-channel raster sketch | `1 × 64 × 64` |
+| Convolution 1 | 32 `3 × 3` filters, ReLU, `2 × 2` max pooling | `32 × 32 × 32` |
+| Convolution 2 | 64 `3 × 3` filters, ReLU, `2 × 2` max pooling | `64 × 16 × 16` |
+| Convolution 3 | 128 `3 × 3` filters, ReLU, adaptive average pooling | `128 × 2 × 2` |
+| Classifier | Flatten, a 128-unit linear layer, ReLU, and dropout during training | 128 features |
+| Output | Linear layer followed by softmax at inference | 50 category scores |
 
-### 20 kategoriden 50 kategoriye geçiş
+### Expanding from 20 to 50 categories
 
-Önce 20 kategorili model eğitildi. Bu modelin evrişim katmanları ve mevcut 20 çıktı satırı genişletilmiş modele aktarıldı. Yeni 30 kategori için yeni çıktı satırları eklendi. Eğitim sırasında eski kategorilerden gelen örneklerde, 20 sınıflı modelin verdiği skorlar da yeni model için ek bir öğrenme hedefi olarak kullanıldı.
+We transferred the convolutional layers and the 20 existing output rows from the trained baseline, then added output rows for the 30 new categories. For training examples from the original categories, the 20-class model’s scores provided an additional learning target through knowledge distillation.
 
-| Ayar | Son eğitim |
+| Setting | Final training run |
 | --- | --- |
-| Optimizasyon | AdamW |
-| Grup boyutu | 128 |
-| Özellik katmanları öğrenme oranı | `0,0002` |
-| Sınıflandırıcı öğrenme oranı | `0,001` |
-| Bilgi damıtma ağırlığı ve sıcaklığı | `0,25` ve `2,0` |
-| En fazla eğitim turu | 20 |
-| Erken durdurma | Seçim puanı 4 tur art arda iyileşmezse |
-| Kısmi çizimler | Her çizim için her turda dört aşamadan rastgele biri |
+| Optimizer | AdamW |
+| Batch size | 128 |
+| Feature-layer learning rate | `0.0002` |
+| Classifier learning rate | `0.001` |
+| Distillation weight and temperature | `0.25` and `2.0` |
+| Maximum epochs | 20 |
+| Early stopping | Stop after four consecutive epochs without an improved selection score. |
+| Partial sketches | Sample one of the four stages for each drawing per epoch. |
 
-Tur seçimi doğrulama verisiyle yapılır. Dört aşamanın hepsinde eski 20 kategorinin Top-1 doğruluğunu koruyan bir tur varsa öncelik o turlardadır. Aksi durumda tüm 50 kategorinin dört aşamadaki ortalama Top-1 sonucu kullanılır. Test bölmesi seçilen ağırlıklarla en sonda değerlendirilir. [Eğitim döngüsü](training/train_50.py) · [Tur seçim ölçütü](training/experiment_50.py)
+Checkpoint selection uses the validation set. It first favors epochs that preserve Top-1 accuracy on the original 20 categories at all four stages. It then ranks epochs by mean Top-1 accuracy across the four stages on all 50 categories. The selected weights are evaluated on the test set after training. [Training loop](training/train_50.py) · [Checkpoint selection criterion](training/experiment_50.py)
 
-Kaggle’da süre nedeniyle 18. turdan sonra alınan checkpoint ile Colab’da devam edildi. Eğitim 20 tura ulaştı ve doğrulama ölçütüyle **17. tur** seçildi. Bu turun dört aşamadaki ortalama doğrulama Top-1 sonucu **%68,26** oldu. 20 turun loglara kaydedilen süreleri toplamı yaklaşık **10 saat 15 dakika**. Veri hazırlığı ve son test bu toplamın dışındadır.
+Training paused at epoch 18 due to the Kaggle session limit and resumed from a checkpoint in Google Colab. The final run reached 20 epochs. Validation selected **epoch 17**, which achieved **68.26%** mean Top-1 accuracy across the four stages. The 20 epochs took approximately **10 hours and 15 minutes** according to the logs, excluding data preparation and the final test.
 
-![Eğitim kaybı ve dört aşamada doğrulama doğruluğu grafiği, 17. tur işaretli](docs/images/04-egitim-egrileri.png)
+![Training loss and validation accuracy at the four drawing stages, with epoch 17 marked](docs/images/04-egitim-egrileri.png)
 
-*Eğitim kaybı ve dört ayrı doğrulama eğrisi. Kesikli çizgi, test için seçilen 17. turu gösterir.*
+*Training loss and the four validation curves. The dashed line marks epoch 17, which was selected for testing.*
 
-## Test sonuçları
+## Test results
 
-**Top-1**, doğru kategorinin ilk tahmin olmasıdır. **Top-3**, doğru kategorinin ilk üç tahmin arasında yer almasıdır. Her satırda aynı test çizimleri ilgili uzunlukta kesilip ayrı değerlendirilir.
+**Top-1** means the correct category ranked first. **Top-3** means it appeared among the three highest-ranked predictions. Each row evaluates the same test drawings at the indicated fraction of their pen-down path length.
 
-### Tüm 50 kategori
+### All 50 categories
 
-| Modelin gördüğü çizim | Test çizimi | Top-1 | Top-3 |
+| Drawing observed | Test sketches | Top-1 | Top-3 |
 | --- | ---: | ---: | ---: |
-| %25 | 125.000 | %34,11 | %58,88 |
-| %50 | 125.000 | %64,83 | %84,68 |
-| %75 | 125.000 | %84,32 | %94,41 |
-| %100 | 125.000 | **%89,33** | **%95,83** |
+| 25% | 125,000 | 34.11% | 58.88% |
+| 50% | 125,000 | 64.83% | 84.68% |
+| 75% | 125,000 | 84.32% | 94.41% |
+| 100% | 125,000 | **89.33%** | **95.83%** |
 
-%25’ten tam çizime geçildiğinde Top-1 başarısı **55,22 yüzde puan** artıyor. %50’de doğru kategori çizimlerin **%84,68**’inde ilk üçe giriyor. Bu iki ölçüm, çizimin erken aşamalarında birden fazla tahmini göstermenin neden yararlı olduğunu ortaya koyuyor. [Nihai test raporu](models/main-50/test-report.json)
+Top-1 accuracy rises by **55.22 percentage points** between the quarter-length and complete sketches. At the halfway stage, the correct category ranks among the top three in **84.68%** of sketches, showing how alternative guesses can help while a sketch is still in progress. [Final test report](models/main-50/test-report.json)
 
-![50 sınıflı modelin dört çizim aşamasındaki Top-1 ve Top-3 test doğruluğu](docs/images/02-test-dogrulugu.png)
+![Top-1 and Top-3 test accuracy of the 50-class model at all four drawing stages](docs/images/02-test-dogrulugu.png)
 
-### İlk 20 ve yeni 30 kategorinin karşılaştırması
+### Original 20 and added 30 categories
 
-İlk 20 kategori için iki model **aynı 50.000 çizim** ile ölçüldü. 20 sınıflı model 20 kategori arasından, genişletilmiş model 50 kategori arasından tahmin yapar. Sağdaki sütun, yalnızca eklenen 30 kategorinin 75.000 test çizimindeki sonucu gösterir.
+We evaluated both models on the **same 50,000 sketches** from the original categories. The baseline ranks 20 labels and the expanded model ranks 50. The last column reports the expanded model’s Top-1 accuracy on the 75,000 test sketches from the 30 added categories.
 
-| Görülen çizim | 20 sınıflı model · ilk 20 Top-1 | 50 sınıflı model · ilk 20 Top-1 | İlk 20 farkı | 50 sınıflı model · yeni 30 Top-1 |
+| Drawing observed | 20-class model · original 20 Top-1 | 50-class model · original 20 Top-1 | Change on original 20 | 50-class model · added 30 Top-1 |
 | --- | ---: | ---: | ---: | ---: |
-| %25 | %55,05 | %42,04 | −13,01 puan | %28,83 |
-| %50 | %79,07 | %71,84 | −7,23 puan | %60,15 |
-| %75 | %91,07 | %87,81 | −3,27 puan | %81,99 |
-| %100 | %94,71 | %92,04 | −2,67 puan | %87,53 |
+| 25% | 55.05% | 42.04% | −13.01 pp | 28.83% |
+| 50% | 79.07% | 71.84% | −7.23 pp | 60.15% |
+| 75% | 91.07% | 87.81% | −3.27 pp | 81.99% |
+| 100% | 94.71% | 92.04% | −2.67 pp | 87.53% |
 
-Kategori sayısı büyüdüğünde ilk 20 sınıftaki en belirgin düşüş %25 aşamasında görülüyor. Tam çizimde iki model arasındaki fark 2,67 yüzde puana iniyor. Son raporda sınıf sırası, Top-3 sonuçları ve her aşamaya ait karışıklık matrisi de var. [20 sınıflı ilk rapor](models/test-report.json) · [50 sınıflı son rapor](models/main-50/test-report.json)
+The largest drop for the original categories occurs at 25% of the drawing. On complete sketches, the gap narrows to 2.67 percentage points. The final report also includes the class order, Top-3 results, and a confusion matrix for each stage. [20-class baseline report](models/test-report.json) · [50-class final report](models/main-50/test-report.json)
 
-![Aynı ilk 20 kategoride iki modelin Top-1 sonuçları ve yüzde puan farkları](docs/images/03-eski-20-karsilastirma.png)
+![Top-1 accuracy of both models on the same original 20 categories and the changes in percentage points](docs/images/03-eski-20-karsilastirma.png)
 
-### Tam çizimde sık karışan kategoriler
+### Common confusions on complete sketches
 
-Karışıklık grafiğinde ok gerçek kategoriden modelin ilk tahminine doğru gider. Oran, ilgili gerçek sınıfın 2.500 test çizimi üzerinden hesaplanır. Örneğin `hamburger → tornado` eşleşmesi 168 çizimde, yani hamburger örneklerinin %6,72’sinde görülmüştür. `umbrella → mushroom` için değer 151 çizim ve %6,04’tür.
+Each arrow points from the true category to the model’s top guess. The rate uses the 2,500 test sketches in the true category. The model predicted `tornado` for 168 `hamburger` sketches (6.72%) and `mushroom` for 151 `umbrella` sketches (6.04%).
 
-![Tam çizimlerde en sık karışan kategori çiftleri ve hata oranları](docs/images/05-karisan-siniflar.png)
+![Most common category confusions and their error rates on complete sketches](docs/images/05-karisan-siniflar.png)
 
-## Uygulama mimarisi ve API
+## Application architecture and API
 
 ```mermaid
 flowchart LR
-    A["Tarayıcıda çizilen kalem izleri"] --> B["Python tahmin servisi"]
-    B --> C["Çizimi kes, ortala ve 64 × 64 görüntüye çevir"]
-    C --> D["50 sınıflı CNN"]
-    D --> E["İlk üç tahmin ve skor"]
-    E --> F["İki dilli metin ve seçilen ses"]
-    E --> G["Tur sonunda dört aşama karşılaştırması"]
+    A["Pen strokes captured in the browser"] --> B["Python prediction service"]
+    B --> C["Clip, center, and rasterize to 64 × 64"]
+    C --> D["50-class CNN"]
+    D --> E["Top three predictions and scores"]
+    E --> F["Bilingual labels and selected voice"]
+    E --> G["Four-stage comparison after the round"]
 ```
 
-Tarayıcı tarafı HTML, CSS ve JavaScript ile çalışır. Çizim tahtası kalem izlerini toplar. Çizim değiştikçe tahmin servisine güncel izler gönderilir. Tur bitince aynı çizim dört aşamada tek istekle değerlendirilir. Seslendirme tarayıcıda yapılır. [Arayüz kılavuzu](web/README.md)
+The browser interface uses HTML, CSS, and JavaScript. The drawing board captures the strokes and sends the updated sketch to the prediction service as it changes. At the end of the round, the service evaluates all four stages in a single request. The browser handles speech synthesis. [Interface guide](web/README.md)
 
-| Uç nokta | İşlev |
+| Endpoint | Purpose |
 | --- | --- |
-| `GET /` | Oyuncu girişi, mod seçimi, çizim tahtası ve sonuç ekranı |
-| `GET /api/config` | Yüklü model ve oynanabilir kategori listesi |
-| `GET /api/evaluation` | Uygulamadaki deney ekranına verilen test sonuçları |
-| `POST /api/predict` | Gönderilen kalem izleri için kategori adları ve skorlar |
+| `GET /` | Player entry, mode selection, drawing board, and results |
+| `GET /api/config` | Loaded model and playable category list |
+| `GET /api/evaluation` | Test results shown on the evaluation screen |
+| `POST /api/predict` | Category names and scores for the submitted strokes |
 
-`/api/predict` isteğinde `lines` bir çizgideki `[x, y]` noktalarını içeren çizgi dizileridir. `stages: true` dört aşamayı ister. Canlı tahminde servis çizimin mevcut hâlini değerlendirir.
+In a request to `/api/predict`, `lines` is an array of strokes, each containing `[x, y]` points. Set `stages` to `true` to request all four fractions. Live prediction evaluates the drawing as it currently appears.
 
 ```json
 {
@@ -220,43 +220,43 @@ Tarayıcı tarafı HTML, CSS ve JavaScript ile çalışır. Çizim tahtası kale
 }
 ```
 
-## Eğitimi yeniden çalıştırma
+## Reproducing the training run
 
-| Notebook | Görevi |
+| Notebook | Purpose |
 | --- | --- |
-| [01 · Colab süre ölçümü](notebooks/01_colab_sure_olcumu.ipynb) | GPU eğitim hızını kısa bir koşuyla ölçer. |
-| [02 · 20 sınıflı ana eğitim](notebooks/02_kaggle_egitim.ipynb) | Başlangıç modelini eğitir ve test raporunu üretir. |
-| [03 · 50 sınıf denemesi](notebooks/03_kaggle_50_sinif_deneme.ipynb) | Daha küçük örneklerle kategori genişletmesini doğrulama verisinde inceler. |
-| [04 · 50 sınıflı ana eğitim](notebooks/04_kaggle_50_sinif_ana_egitim.ipynb) | Mevcut 20 sınıflı modelden başlar ve tam 50 sınıflı modeli, test raporunu ve grafikleri üretir. |
+| [01 · Colab timing benchmark](notebooks/01_colab_sure_olcumu.ipynb) | Measures GPU training speed in a short run. |
+| [02 · 20-class training](notebooks/02_kaggle_egitim.ipynb) | Trains the baseline model and generates its test report. |
+| [03 · 50-class trial](notebooks/03_kaggle_50_sinif_deneme.ipynb) | Evaluates the expanded category list on validation data with fewer examples per class. |
+| [04 · Full 50-class training](notebooks/04_kaggle_50_sinif_ana_egitim.ipynb) | Starts from the 20-class model and produces the full 50-class model, test report, and figures. |
 
-50 sınıflı notebook’u Kaggle’a yükle, **GPU** ve **Internet** seçeneklerini aç ve **Save Version → Save & Run All** çalıştır. Veri arşivleri kod tarafından indirilir. Her tamamlanan turda `checkpoint.pt` güncellenir. Oturum bütçesine ulaşıldığında checkpoint ile bir sonraki koşuya geçilebilir. Bu durumda ilgili dosyayı girdi olarak ekleyip yolunu `RESUME_CHECKPOINT` alanına yaz. [Notebook kılavuzu](notebooks/README.md) · [Kaggle sürüm belgeleri](https://www.kaggle.com/docs/notebooks)
+Upload the 50-class training notebook to Kaggle, enable **GPU** and **Internet**, and select **Save Version → Save & Run All**. The notebook downloads the data archives automatically and updates `checkpoint.pt` after each completed epoch. To resume when the session budget is reached, attach the checkpoint as an input and set `RESUME_CHECKPOINT` to its path. [Notebook guide](notebooks/README.md) · [Kaggle notebook documentation](https://www.kaggle.com/docs/notebooks)
 
-Tamamlanan koşuda `cizgi-main-50.zip` altında `inference.zip`, `test-report.json`, eğitim raporu ve grafikler bulunur. Bu README’de kullanılan grafikler tamamlanan eğitim paketindeki PNG dosyalarıdır. Üretim kodu aynı grafikleri 300 DPI PNG ve PDF olarak kaydeder. [Görsel üretim kodu](training/report_figures.py)
+The completed run provides `inference.zip`, `test-report.json`, the training report, and figures inside `cizgi-main-50.zip`. The figures in this README use the final run’s data with English labels. The figure-generation script saves charts as 300 DPI PNGs and PDFs. [Figure-generation code](training/report_figures.py)
 
-## Canlı yayın
+## Live deployment
 
-Canlı adres **`cizgi.sosyaleski.com.tr`**. Cloudflare Tunnel, HTTPS isteklerini Windows sunucusundaki `http://127.0.0.1:8787` servisine yönlendirir. Uygulama açılışta Windows zamanlanmış göreviyle başlar. Windows yayın ortamında eğitilmiş ağırlıklar NumPy ile CPU üzerinde çalışır. [Canlı uygulama](https://cizgi.sosyaleski.com.tr/) · [Cloudflare yayın rotası belgeleri](https://developers.cloudflare.com/tunnel/get-started/#publish-an-application)
+The game is available at **`cizgi.sosyaleski.com.tr`**. Cloudflare Tunnel forwards HTTPS requests to `http://127.0.0.1:8787` on the Windows server. A Windows scheduled task starts the application at boot. The deployed service runs the trained model on the CPU using NumPy. [Live game](https://cizgi.sosyaleski.com.tr/) · [Cloudflare published application routes](https://developers.cloudflare.com/tunnel/get-started/#publish-an-application)
 
-Windows yayını için PyTorch’ta eğitilen tensörler NumPy biçimine aktarıldı. Galerideki 150 çizimin her biri dört aşamada işlendi. Bu 600 girdide iki çalıştırma biçiminin ilk üç tahmin sırası eşleşti.
+For the Windows deployment, we exported the PyTorch weights to NumPy. Both implementations returned the same top-three predictions in the same order on all 600 inputs, comprising four stages of each of the gallery’s 150 sketches.
 
-Yayın sürümündeki `/healthz`, model yüklendiğinde `status: ok` ve `classes: 50` bildirir. Oyun açıldıktan sonra bir çizim yaparak tahmin servisinin de yanıt verdiği doğrulanabilir. [Canlı sağlık kontrolü](https://cizgi.sosyaleski.com.tr/healthz)
+The deployed `/healthz` endpoint reports `status: ok` and `classes: 50` when the model is loaded. To check that the prediction service also responds, open the game and draw a sketch. [Live health check](https://cizgi.sosyaleski.com.tr/healthz)
 
-## Depo düzeni
+## Repository layout
 
-| Konum | İçerik |
+| Location | Contents |
 | --- | --- |
-| [`web/`](web/) | Çizim tahtası, oyun kuralları, ses ve galeri |
-| [`serve.py`](serve.py) | Yerel uygulama ve tahmin uç noktaları |
-| [`training/`](training/) | Veri hazırlama, CNN, eğitim ve grafik üretimi |
-| [`config/`](config/) | İngilizce ve Türkçe etiketler, veri kaynakları, deney ayarları |
-| [`models/main-50/`](models/main-50/) | 50 sınıflı tahmin paketi ve test raporu |
-| [`models/`](models/) | Ayrıca eğitimin başlangıç noktası olan 20 sınıflı paket ve sonuçları |
-| [`notebooks/`](notebooks/) | Süre ölçümü, deneme ve ana eğitim notebook’ları |
-| [`docs/images/`](docs/images/) | Nihai koşudan README’ye eklenen grafikler |
+| [`web/`](web/) | Drawing board, game rules, speech, and gallery |
+| [`serve.py`](serve.py) | Local application and prediction endpoints |
+| [`training/`](training/) | Data preparation, CNN, training, and figure generation |
+| [`config/`](config/) | English and Turkish labels, data sources, and experiment settings |
+| [`models/main-50/`](models/main-50/) | 50-class inference bundle and test report |
+| [`models/`](models/) | 20-class baseline inference bundle and test results |
+| [`notebooks/`](notebooks/) | Timing benchmark, category trial, and training notebooks |
+| [`docs/images/`](docs/images/) | Final-run figures used in this README |
 
-## Kaynaklar ve veri lisansı
+## Sources and data license
 
-Eğitim çizimleri ve galerideki örnekler Google’ın **Quick, Draw!** veri setinden alınmıştır. Galerideki çizimler gösterim için ölçeklenip ortalanır. Veri kümesi **CC BY 4.0** lisansıyla yayımlanır. [Veri seti](https://github.com/googlecreativelab/quickdraw-dataset) · [CC BY 4.0 lisansı](https://creativecommons.org/licenses/by/4.0/)
+The training sketches and gallery examples come from Google’s **Quick, Draw!** dataset. The gallery scales and centers the sketches for display. The dataset is available under **CC BY 4.0**. [Dataset](https://github.com/googlecreativelab/quickdraw-dataset) · [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/)
 
-- İlk T4 ölçümündeki örnek hacmi, GPU hızı ve süre tahminleri için [Colab süre ölçümü](notebooks/TIMING_SONUCLARI.md).
-- Projenin ilk veri incelemesi ve 20 kategorili çalışmanın ayrıntıları için [proje inceleme notları](PROJE_INCELEMESI.md).
+- For sample counts, GPU throughput, and runtime estimates from the initial T4 benchmark, see the [Colab timing results](notebooks/TIMING_SONUCLARI.md).
+- For the initial data exploration and details of the 20-category experiment, see the [project notes](PROJE_INCELEMESI.md).
