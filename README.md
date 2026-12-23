@@ -259,4 +259,3 @@ The deployed `/healthz` endpoint reports `status: ok` and `classes: 50` when the
 The training sketches and gallery examples come from Google’s **Quick, Draw!** dataset. The gallery scales and centers the sketches for display. The dataset is available under **CC BY 4.0**. [Dataset](https://github.com/googlecreativelab/quickdraw-dataset) · [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/)
 
 - For sample counts, GPU throughput, and runtime estimates from the initial T4 benchmark, see the [Colab timing results](notebooks/TIMING_SONUCLARI.md).
-- For the initial data exploration and details of the 20-category experiment, see the [project notes](PROJE_INCELEMESI.md).
